@@ -1,0 +1,11 @@
+{
+  "id": "momotalk",
+  "name": "MomoTalk UI",
+  "tagline": "蔚蓝档案 MomoTalk 风格界面皮肤（适配 DeepSeek Harness）",
+  "accent": "#FB90A7",
+  "bodyAttr": "data-dsh-momotalk",
+  "package": "dsh-momotalk-ui",
+  "wiring": {
+    "id": "ui-skin-momotalk"
+  }
+}

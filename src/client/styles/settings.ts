@@ -1,0 +1,902 @@
+export const settingsCss = `
+/* ==========================================================================
+   MOMOTALK SETTINGS PANEL (.mt-settings-*)
+   ========================================================================== */
+body[data-dsh-momotalk] .mt-settings-root,
+body[data-dsh-momotalk] .mt-settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--mt-text-primary);
+  font-family: var(--mt-font-sans);
+}
+
+body[data-dsh-momotalk] .mt-settings-card,
+body[data-dsh-momotalk] .mt-settings-section {
+  background: var(--mt-card-bg);
+  border: 1px solid var(--mt-border);
+  border-radius: var(--mt-radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+body[data-dsh-momotalk] .mt-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+body[data-dsh-momotalk] .mt-settings-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body[data-dsh-momotalk] .mt-settings-brand-icon {
+  flex: none;
+  color: var(--mt-coral);
+}
+
+body[data-dsh-momotalk] .mt-settings-title,
+body[data-dsh-momotalk] .mt-settings-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--mt-text-primary);
+}
+
+body[data-dsh-momotalk] .mt-settings-subtitle,
+body[data-dsh-momotalk] .mt-settings-desc,
+body[data-dsh-momotalk] .mt-settings-note,
+body[data-dsh-momotalk] .mt-settings-empty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--mt-text-tertiary);
+}
+
+body[data-dsh-momotalk] .mt-settings-error,
+body[data-dsh-momotalk] .mt-modal-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--mt-radius-sm);
+  border: 1px solid var(--mt-selected-border);
+  background: var(--mt-coral-soft);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--mt-coral-strong);
+}
+
+body[data-dsh-momotalk] .mt-settings-banner,
+body[data-dsh-momotalk] .mt-settings-status,
+body[data-dsh-momotalk] .mt-settings-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--mt-radius-md);
+  background: var(--mt-coral-soft);
+  border: 1px solid var(--mt-selected-border);
+  color: var(--mt-text-primary);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+body[data-dsh-momotalk] .mt-settings-banner-text {
+  flex: 1;
+  min-width: 180px;
+}
+
+body[data-dsh-momotalk] .mt-settings-row,
+body[data-dsh-momotalk] .mt-settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: nowrap;
+}
+
+body[data-dsh-momotalk] .mt-settings-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+body[data-dsh-momotalk] .mt-settings-toggle-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border-radius: var(--mt-radius-md);
+  border: 1px solid var(--mt-border);
+  background: var(--mt-subtle-bg);
+}
+
+body[data-dsh-momotalk] .mt-toggle-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+  font-family: inherit;
+}
+
+body[data-dsh-momotalk] .mt-toggle-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+body[data-dsh-momotalk] .mt-toggle-state {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 38px;
+  text-align: right;
+  color: var(--mt-text-tertiary);
+  transition: color var(--mt-dur-fast) var(--mt-ease-standard);
+}
+
+body[data-dsh-momotalk] .mt-toggle-btn[aria-checked="true"] .mt-toggle-state {
+  color: var(--mt-coral-strong);
+}
+
+body[data-dsh-momotalk] .mt-toggle-track {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--mt-border-strong);
+  border: 1px solid var(--mt-border-strong);
+  box-sizing: border-box;
+  flex: none;
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard);
+}
+
+body[data-dsh-momotalk] .mt-toggle-btn[aria-checked="true"] .mt-toggle-track {
+  background: var(--mt-coral);
+  border-color: var(--mt-header-border);
+}
+
+body[data-dsh-momotalk] .mt-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(45, 55, 72, 0.24);
+  transform: translateX(0);
+  transition: transform 160ms var(--mt-ease-out);
+}
+
+body[data-dsh-momotalk] .mt-toggle-btn[aria-checked="true"] .mt-toggle-thumb {
+  transform: translateX(20px);
+}
+
+body[data-dsh-momotalk] .mt-toggle-btn:hover:not(:disabled) .mt-toggle-track {
+  border-color: var(--mt-coral);
+}
+
+body[data-dsh-momotalk] .mt-toggle-btn:focus-visible {
+  outline: none;
+}
+
+body[data-dsh-momotalk] .mt-toggle-btn:focus-visible .mt-toggle-track {
+  outline: 2px solid var(--mt-coral);
+  outline-offset: 2px;
+}
+
+body[data-dsh-momotalk] .mt-settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body[data-dsh-momotalk] .mt-settings-label,
+body[data-dsh-momotalk] .mt-settings-field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mt-text-primary);
+}
+
+body[data-dsh-momotalk] .mt-settings-options,
+body[data-dsh-momotalk] .mt-settings-option-grid,
+body[data-dsh-momotalk] .mt-settings-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+body[data-dsh-momotalk] .mt-settings-option,
+body[data-dsh-momotalk] .mt-settings-option-btn,
+body[data-dsh-momotalk] .mt-settings-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 6px 12px;
+  border-radius: var(--mt-radius-sm);
+  border: 1px solid var(--mt-border);
+  background: var(--mt-subtle-bg);
+  color: var(--mt-text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-fast) var(--mt-ease-standard), transform var(--mt-dur-press) var(--mt-ease-out);
+}
+
+body[data-dsh-momotalk] .mt-settings-option:hover:not(:disabled),
+body[data-dsh-momotalk] .mt-settings-option-btn:hover:not(:disabled),
+body[data-dsh-momotalk] .mt-settings-btn:hover:not(:disabled) {
+  background: var(--mt-row-hover);
+  border-color: var(--mt-border-strong);
+  color: var(--mt-text-primary);
+}
+
+body[data-dsh-momotalk] .mt-settings-option:active:not(:disabled),
+body[data-dsh-momotalk] .mt-settings-option-btn:active:not(:disabled),
+body[data-dsh-momotalk] .mt-settings-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+body[data-dsh-momotalk] .mt-settings-option:focus-visible,
+body[data-dsh-momotalk] .mt-settings-option-btn:focus-visible,
+body[data-dsh-momotalk] .mt-settings-btn:focus-visible {
+  outline: 2px solid var(--mt-coral);
+  outline-offset: 2px;
+}
+
+body[data-dsh-momotalk] .mt-settings-option:disabled,
+body[data-dsh-momotalk] .mt-settings-option-btn:disabled,
+body[data-dsh-momotalk] .mt-settings-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+body[data-dsh-momotalk] .mt-settings-option-btn[data-active="true"] {
+  background: var(--mt-selected-bg);
+  border-color: var(--mt-coral);
+  color: var(--mt-text-primary);
+  box-shadow: 0 0 0 1px var(--mt-coral);
+}
+
+body[data-dsh-momotalk] .mt-settings-option-btn[data-active="true"]:hover:not(:disabled) {
+  background: var(--mt-selected-bg);
+  border-color: var(--mt-coral-strong);
+  color: var(--mt-text-primary);
+}
+
+body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="sky"][data-active="true"] {
+  background: rgba(74, 138, 202, 0.14);
+  border-color: var(--mt-sky);
+  box-shadow: 0 0 0 1px var(--mt-sky);
+}
+
+body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="sky"][data-active="true"]:hover:not(:disabled) {
+  background: rgba(74, 138, 202, 0.18);
+  border-color: var(--mt-sky-hover);
+}
+
+body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="sky"]:focus-visible {
+  outline: 2px solid var(--mt-sky);
+  outline-offset: 2px;
+}
+
+body[data-dsh-momotalk] .mt-settings-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--mt-text-secondary);
+}
+
+body[data-dsh-momotalk] .mt-settings-btn-ghost:hover:not(:disabled) {
+  background: var(--mt-row-hover);
+  border-color: var(--mt-border);
+  color: var(--mt-text-primary);
+}
+
+body[data-dsh-momotalk] .mt-settings-option-active,
+body[data-dsh-momotalk] .mt-settings-btn-primary {
+  background: var(--mt-coral);
+  border-color: var(--mt-header-border);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+body[data-dsh-momotalk] .mt-settings-option-active:hover:not(:disabled),
+body[data-dsh-momotalk] .mt-settings-btn-primary:hover:not(:disabled) {
+  background: var(--mt-coral-strong);
+  border-color: var(--mt-coral-strong);
+  color: #FFFFFF;
+}
+
+body[data-dsh-momotalk] .mt-settings-btn-danger {
+  border-color: var(--mt-selected-border);
+  color: var(--mt-coral-strong);
+  background: transparent;
+}
+
+body[data-dsh-momotalk] .mt-settings-btn-danger:hover:not(:disabled) {
+  background: var(--mt-coral-soft);
+  border-color: var(--mt-coral-strong);
+}
+
+body[data-dsh-momotalk] .mt-settings-select {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--mt-radius-sm);
+  border: 1px solid var(--mt-border-strong);
+  background: var(--mt-subtle-bg);
+  color: var(--mt-text-primary);
+  font-size: 12.5px;
+  transition: border-color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-fast) var(--mt-ease-standard);
+}
+
+body[data-dsh-momotalk] .mt-settings-select:hover:not(:disabled) {
+  border-color: var(--mt-text-tertiary);
+}
+
+body[data-dsh-momotalk] .mt-settings-select:focus-visible {
+  outline: none;
+  border-color: var(--mt-coral);
+  box-shadow: 0 0 0 2px rgba(251, 144, 167, 0.24);
+}
+
+body[data-dsh-momotalk] .mt-settings-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mt-text-primary);
+  cursor: pointer;
+}
+
+body[data-dsh-momotalk] .mt-settings-switch-input,
+body[data-dsh-momotalk] .mt-settings-checkbox input {
+  accent-color: var(--mt-coral);
+  cursor: pointer;
+}
+
+body[data-dsh-momotalk] .mt-settings-switch-input:focus-visible,
+body[data-dsh-momotalk] .mt-settings-checkbox input:focus-visible {
+  outline: 2px solid var(--mt-coral);
+  outline-offset: 2px;
+}
+
+/* Workspace Character Directory */
+body[data-dsh-momotalk] .mt-settings-char-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body[data-dsh-momotalk] .mt-settings-char-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--mt-radius-md);
+  border: 1px solid var(--mt-border);
+  background: var(--mt-subtle-bg);
+}
+
+body[data-dsh-momotalk] .mt-settings-char-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  border: 1.5px solid var(--mt-border-strong);
+  background: var(--mt-card-bg);
+}
+
+body[data-dsh-momotalk] .mt-settings-char-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body[data-dsh-momotalk] .mt-settings-char-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mt-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body[data-dsh-momotalk] .mt-settings-char-club,
+body[data-dsh-momotalk] .mt-settings-char-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--mt-badge-bg);
+  border: 1px solid var(--mt-badge-border);
+  color: var(--mt-badge-text);
+}
+
+body[data-dsh-momotalk] .mt-settings-char-bio,
+body[data-dsh-momotalk] .mt-settings-char-path,
+body[data-dsh-momotalk] .mt-settings-char-key {
+  font-size: 11.5px;
+  color: var(--mt-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body[data-dsh-momotalk] .mt-settings-char-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* ==========================================================================
+   CHARACTER EDIT MODAL (.mt-modal-*) — z-index <= 40 ceiling
+   ========================================================================== */
+body[data-dsh-momotalk] .mt-overlay-host {
+  position: relative;
+  z-index: 40;
+}
+
+body[data-dsh-momotalk] .mt-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--mt-overlay-bg);
+}
+
+body[data-dsh-momotalk] .mt-modal-card {
+  position: relative;
+  z-index: 40;
+  width: min(460px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--mt-card-bg);
+  color: var(--mt-text-primary);
+  border: 1px solid var(--mt-border-strong);
+  border-radius: var(--mt-radius-lg);
+  box-shadow: var(--mt-shadow-popover);
+  font-family: var(--mt-font-sans);
+}
+
+body[data-dsh-momotalk] .mt-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--mt-header-bg);
+  color: var(--mt-header-text);
+  border-bottom: 1px solid var(--mt-header-border);
+}
+
+body[data-dsh-momotalk] .mt-modal-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+body[data-dsh-momotalk] .mt-modal-close {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--mt-radius-sm);
+  border: none;
+  background: transparent;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard);
+}
+
+body[data-dsh-momotalk] .mt-modal-close:hover {
+  background: var(--mt-header-hover);
+}
+
+body[data-dsh-momotalk] .mt-modal-close:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 1px;
+}
+
+body[data-dsh-momotalk] .mt-modal-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+body[data-dsh-momotalk] .mt-modal-preview,
+body[data-dsh-momotalk] .mt-modal-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--mt-radius-md);
+  background: var(--mt-subtle-bg);
+  border: 1.5px solid var(--mt-border);
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard);
+}
+
+body[data-dsh-momotalk] .mt-modal-preview-row[data-mt-drop-active="true"] {
+  border-style: dashed;
+  border-color: var(--mt-coral);
+  background: var(--mt-coral-soft);
+}
+
+body[data-dsh-momotalk] .mt-modal-library-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+body[data-dsh-momotalk] .mt-modal-library-path {
+  font-family: var(--mt-font-mono);
+  font-size: 10.5px;
+  color: var(--mt-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body[data-dsh-momotalk] .mt-modal-library-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 148px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+body[data-dsh-momotalk] .mt-modal-library-item {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: var(--mt-radius-md);
+  border: 1px solid var(--mt-border);
+  background: var(--mt-subtle-bg);
+  color: var(--mt-text-secondary);
+  font-family: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  min-width: 0;
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard);
+}
+
+body[data-dsh-momotalk] .mt-modal-library-item:hover:not(:disabled),
+body[data-dsh-momotalk] .mt-modal-library-item:focus-visible {
+  background: var(--mt-selected-bg);
+  border-color: var(--mt-coral);
+  color: var(--mt-coral-strong);
+}
+
+body[data-dsh-momotalk] .mt-modal-library-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+body[data-dsh-momotalk] .mt-modal-library-thumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--mt-card-bg);
+  box-shadow: 0 0 0 1px var(--mt-border-strong);
+  background: var(--mt-card-bg);
+  flex: none;
+}
+
+body[data-dsh-momotalk] .mt-modal-library-name {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+body[data-dsh-momotalk] .mt-modal-library-empty {
+  padding: 10px 12px;
+  border-radius: var(--mt-radius-md);
+  border: 1px dashed var(--mt-border-strong);
+  background: var(--mt-subtle-bg);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--mt-text-tertiary);
+}
+
+body[data-dsh-momotalk] .mt-modal-upload-ok {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mt-coral-strong);
+  margin-top: 4px;
+}
+
+body[data-dsh-momotalk] .mt-modal-avatar,
+body[data-dsh-momotalk] .mt-modal-avatar-preview {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  border: 2px solid var(--mt-coral);
+  background: var(--mt-card-bg);
+}
+
+body[data-dsh-momotalk] .mt-modal-club-badge {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--mt-badge-bg);
+  border: 1px solid var(--mt-badge-border);
+  color: var(--mt-badge-text);
+}
+
+body[data-dsh-momotalk] .mt-modal-avatar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+body[data-dsh-momotalk] .mt-modal-upload-hint {
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--mt-text-tertiary);
+}
+
+body[data-dsh-momotalk] .mt-modal-workspace-key {
+  font-family: var(--mt-font-mono);
+  font-size: 11px;
+  color: var(--mt-text-tertiary);
+  word-break: break-all;
+}
+
+body[data-dsh-momotalk] .mt-modal-header .mt-modal-workspace-key {
+  color: var(--mt-header-text-muted);
+}
+
+body[data-dsh-momotalk] .mt-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+body[data-dsh-momotalk] .mt-modal-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mt-text-secondary);
+}
+
+body[data-dsh-momotalk] .mt-modal-input,
+body[data-dsh-momotalk] .mt-modal-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: var(--mt-radius-sm);
+  border: 1px solid var(--mt-border-strong);
+  background: var(--mt-subtle-bg);
+  color: var(--mt-text-primary);
+  font-family: var(--mt-font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  outline: none;
+  transition: border-color var(--mt-dur-fast) var(--mt-ease-standard), background-color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-fast) var(--mt-ease-standard);
+}
+
+body[data-dsh-momotalk] .mt-modal-input:hover:not(:disabled),
+body[data-dsh-momotalk] .mt-modal-textarea:hover:not(:disabled) {
+  border-color: var(--mt-text-tertiary);
+}
+
+body[data-dsh-momotalk] .mt-modal-input:focus,
+body[data-dsh-momotalk] .mt-modal-textarea:focus {
+  border-color: var(--mt-coral);
+  background: var(--mt-card-bg);
+  box-shadow: 0 0 0 2px rgba(251, 144, 167, 0.24);
+}
+
+body[data-dsh-momotalk] .mt-modal-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+body[data-dsh-momotalk] .mt-modal-swatch {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--mt-dur-fast) var(--mt-ease-out), box-shadow var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard);
+}
+
+body[data-dsh-momotalk] .mt-modal-swatch:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2px var(--mt-border-strong);
+}
+
+body[data-dsh-momotalk] .mt-modal-swatch:focus-visible {
+  outline: 2px solid var(--mt-coral);
+  outline-offset: 2px;
+}
+
+body[data-dsh-momotalk] .mt-modal-swatch-active,
+body[data-dsh-momotalk] .mt-modal-swatch[data-selected="true"] {
+  border-color: var(--mt-card-bg);
+  box-shadow: 0 0 0 2px var(--mt-text-primary);
+}
+
+body[data-dsh-momotalk] .mt-modal-patterns {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+body[data-dsh-momotalk] .mt-modal-pattern,
+body[data-dsh-momotalk] .mt-modal-pattern-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 6px;
+  border-radius: var(--mt-radius-md);
+  border: 1px solid var(--mt-border);
+  background: var(--mt-subtle-bg);
+  color: var(--mt-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-fast) var(--mt-ease-standard), transform var(--mt-dur-press) var(--mt-ease-out);
+}
+
+body[data-dsh-momotalk] .mt-modal-pattern:hover,
+body[data-dsh-momotalk] .mt-modal-pattern-btn:hover {
+  background: var(--mt-row-hover);
+  border-color: var(--mt-border-strong);
+}
+
+body[data-dsh-momotalk] .mt-modal-pattern:focus-visible,
+body[data-dsh-momotalk] .mt-modal-pattern-btn:focus-visible {
+  outline: 2px solid var(--mt-coral);
+  outline-offset: 2px;
+}
+
+body[data-dsh-momotalk] .mt-modal-pattern-active,
+body[data-dsh-momotalk] .mt-modal-pattern-btn[data-selected="true"] {
+  background: var(--mt-selected-bg);
+  border-color: var(--mt-coral);
+  color: var(--mt-coral-strong);
+  box-shadow: 0 0 0 1px var(--mt-coral);
+}
+
+body[data-dsh-momotalk] .mt-modal-pattern-active:hover,
+body[data-dsh-momotalk] .mt-modal-pattern-btn[data-selected="true"]:hover {
+  background: var(--mt-selected-bg);
+  border-color: var(--mt-coral-strong);
+}
+
+body[data-dsh-momotalk] .mt-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--mt-border);
+  background: var(--mt-subtle-bg);
+}
+
+body[data-dsh-momotalk] .mt-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+body[data-dsh-momotalk] .mt-modal-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 6px 14px;
+  border-radius: var(--mt-radius-sm);
+  border: 1px solid var(--mt-border-strong);
+  background: var(--mt-card-bg);
+  color: var(--mt-text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), transform var(--mt-dur-press) var(--mt-ease-out);
+}
+
+body[data-dsh-momotalk] .mt-modal-btn:hover:not(:disabled) {
+  background: var(--mt-row-hover);
+  border-color: var(--mt-text-tertiary);
+}
+
+body[data-dsh-momotalk] .mt-modal-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+body[data-dsh-momotalk] .mt-modal-btn:focus-visible {
+  outline: 2px solid var(--mt-coral);
+  outline-offset: 2px;
+}
+
+body[data-dsh-momotalk] .mt-modal-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+body[data-dsh-momotalk] .mt-modal-btn-primary,
+body[data-dsh-momotalk] .mt-modal-btn-save {
+  background: var(--mt-coral);
+  border-color: var(--mt-header-border);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+body[data-dsh-momotalk] .mt-modal-btn-primary:hover:not(:disabled),
+body[data-dsh-momotalk] .mt-modal-btn-save:hover:not(:disabled) {
+  background: var(--mt-coral-strong);
+  border-color: var(--mt-coral-strong);
+  color: #FFFFFF;
+}
+
+body[data-dsh-momotalk] .mt-modal-btn-danger,
+body[data-dsh-momotalk] .mt-modal-btn-reset {
+  border-color: var(--mt-selected-border);
+  color: var(--mt-coral-strong);
+  background: transparent;
+}
+
+body[data-dsh-momotalk] .mt-modal-btn-danger:hover:not(:disabled),
+body[data-dsh-momotalk] .mt-modal-btn-reset:hover:not(:disabled) {
+  background: var(--mt-coral-soft);
+  border-color: var(--mt-coral-strong);
+}
+`;
