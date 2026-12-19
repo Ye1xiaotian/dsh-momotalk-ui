@@ -62,12 +62,6 @@
 3. **拖拽直投**：把本地图片直接拖进弹窗预览框，松手就换上。
 4. **本地头像图库 `~/.dsh/dsh-momotalk-ui/avatars/`**：把你收集的几十上百张老婆/学生高清头像（PNG / JPEG / WebP，单张 ≤2 MiB，上限 120 张）一次性丢进这个目录，打开编辑弹窗点 **「刷新图库」** 就能在缩略图网格里 **一键点选、想换就换**！
 
-### 5. 高帧率丝滑滚动 &amp; 干净的交互细节
-- 彻底清掉了折叠过程空壳造成的 **「灰底白边幽灵条」**。
-- 拔掉了拖慢滚轮的 40+ 处祖先/全局 `:has()` 样式重算规则，加上分区 `MutationObserver`、滚动期节流、零模糊 2D 底影和 `contain: layout style`，长对话刷起来轻快得多！
-- 设置页全套升级为 **桃粉/灰蓝左右滑动胶囊开关**（`role="switch"`），强迫症狂喜。
-- 尊重 `prefers-reduced-motion` 系统减动效偏好；绝不劫持宿主菜单定位或进度条。
-
 ---
 
 ## 安装教程（免构建，点两下就好）
@@ -110,15 +104,15 @@ npm test
 
 小约定：
 - 本仓库会一并提交预构建的 `lib/`，这样大家用 `dsh plugin add github:Ye1xiaotian/dsh-momotalk-ui` 安装时**不用本地跑构建脚本**，零门槛直接起飞！
-- 所有注入样式都严格限定在 `body[data-dsh-momotalk]` 作用域下，且严禁在宿主浮层 `[role="menu"]`/`[role="listbox"]`/`[role="dialog"]:not(.mt-modal-card)` 上施加破坏定位的 `transform` 动画。
+- 所有注入样式都严格限定在 `body[data-dsh-momotalk]` 作用域下。
 
 ---
 
-## 小唠叨 &amp; 鸣谢
+## 说明与鸣谢
 
-- 本插件为《蔚蓝档案》爱好者自制的**非官方** DeepSeek Harness 界面皮肤，不包含任何游戏原作拆包美术素材；欢迎老师们把自己的头像图放进本地图库愉快玩耍～
-- 特别感谢开源社区和 DeepSeek Harness 插件生态（包括 `dsh-claude-style`、`dshmarket` 确立的多皮肤礼让约定与插件规范）。
-- 如果你觉得这个傻乎乎但很用心的插件让写代码开心了一点点，**欢迎点个 Star，或者在 Issues 里甩截图吐槽 / 许愿新脑洞！** `(つ≧▽≦)つ`
+- 本插件为《蔚蓝档案》爱好者自制的非官方 DeepSeek Harness 界面皮肤，不包含任何游戏原作美术素材；大家可以自由地把喜欢的图片放进本地头像图库中使用。
+- 感谢 DeepSeek Harness 插件生态及 `dsh-claude-style`、`dshmarket` 提供的多皮肤共存约定与插件规范。
+- 如果使用过程中有建议或遇到问题，欢迎提交 Issue 或 PR。
 
 ## License
 
