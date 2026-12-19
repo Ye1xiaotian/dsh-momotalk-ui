@@ -2,9 +2,9 @@
 
 <img src="./lib/momotalk-dsh-mark.svg" width="88" height="88" alt="MomoTalk UI Logo" />
 
-# MomoTalk UI for DeepSeek Harness `(｡•̀ᴗ-)✧`
+# MomoTalk UI for DeepSeek Harness
 
-**老师！写代码太苦了，把 DeepSeek Harness 变成《蔚蓝档案》MomoTalk 吧——！**
+<p><strong>(｡•̀ᴗ-)✧ 老师！写代码太苦了，把 DeepSeek Harness 变成《蔚蓝档案》MomoTalk 吧——！</strong></p>
 
 *Blue Archive MomoTalk-inspired frontend UI theme & workspace persona plugin for DeepSeek Harness.*
 
