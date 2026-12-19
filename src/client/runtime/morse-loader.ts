@@ -62,7 +62,6 @@ export function createMorseLoader(): MorseLoaderController {
   let hideTimer: ReturnType<typeof setTimeout> | null = null
   let removeTimer: ReturnType<typeof setTimeout> | null = null
   let mountedAt = 0
-  let bootShown = false
 
   const clearTimers = (): void => {
     if (hideTimer !== null) {
@@ -121,14 +120,6 @@ export function createMorseLoader(): MorseLoaderController {
   const sync = (active: boolean, isLoading: boolean): void => {
     if (!active) {
       removeNow()
-      return
-    }
-    if (!bootShown) {
-      bootShown = true
-      show()
-      if (!isLoading) {
-        scheduleHide()
-      }
       return
     }
     if (isLoading) {

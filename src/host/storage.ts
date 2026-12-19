@@ -23,10 +23,25 @@ import {
   type WorkspaceCharacterProfile,
 } from '../shared/types.ts'
 
+export type IndexInjectionPlacement = 'head' | 'body'
+
+export type IndexInjectionLike =
+  | { kind: 'global'; name: string; value: unknown }
+  | { kind: 'script'; placement: IndexInjectionPlacement; text: string }
+  | { kind: 'script-src'; placement: IndexInjectionPlacement; src: string }
+  | { kind: 'script-preload'; src: string }
+  | { kind: 'style'; text: string }
+  | { kind: 'html'; placement: IndexInjectionPlacement; html: string }
+
 export interface HostContextLike {
   fiber?: unknown
   get?: (key: string) => unknown
   inject?: (deps: string[], callback: (scope: HostScopeLike) => void) => unknown
+  on?: (
+    event: string,
+    listener: (...args: any[]) => unknown,
+    options?: { prepend?: boolean },
+  ) => (() => void) | void
   effect?: (callback: () => void | (() => void), label?: string) => unknown
   logger?: {
     warn?: (...args: unknown[]) => void

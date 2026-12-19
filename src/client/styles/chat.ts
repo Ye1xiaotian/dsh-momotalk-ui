@@ -215,8 +215,9 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation
   }
 
   body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running] {
-    margin-left: 12px;
-    max-width: calc(100% - 12px);
+    margin-left: auto;
+    margin-right: auto;
+    max-width: calc(100% - 24px);
   }
 
   body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-flow-kind="turn-process"]:not([data-step-process] *) {
@@ -485,23 +486,35 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-turn-usage-details
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running] {
-  display: inline-flex;
+  display: flex;
+  flex-direction: row;
   align-items: center;
+  justify-content: center;
+  align-self: center;
   gap: 8px;
-  margin-left: 56px;
-  margin-top: 8px;
-  padding: 5px 12px;
+  margin: 10px auto 4px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--mt-subtle-bg);
   border: 1px solid var(--mt-border);
   color: var(--mt-coral-strong);
   font-size: 12px;
   font-weight: 600;
-  line-height: 16px;
+  line-height: 18px;
   width: fit-content;
-  max-width: calc(100% - 56px);
+  max-width: calc(100% - 32px);
   box-sizing: border-box;
   box-shadow: var(--mt-shadow-card);
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-flow-kind="turn-tail"] + [data-chat-running] {
+  display: none;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running][data-holding] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running]::before {
@@ -512,6 +525,20 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running]::bef
   background: var(--mt-coral);
   flex: none;
   box-shadow: 0 0 0 2px var(--mt-coral-soft);
+  animation: mt-status-pulse 1.8s var(--mt-ease-standard) infinite;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running] > span[aria-hidden="true"]:empty {
+  display: none;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running] > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 0;
+  height: auto;
+  min-height: 18px;
 }
 
 /* ==========================================================================

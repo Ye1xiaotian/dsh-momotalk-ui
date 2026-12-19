@@ -271,6 +271,22 @@ test('buildMomoTalkCss enforces V2 MomoTalk palette, bubble-host selectors, send
     /\.mt-settings-header\s*\{[^}]*justify-content:\s*flex-start/.test(css),
     'Expected .mt-settings-header to align start (not space-between)',
   )
+  assert.ok(
+    /\[data-chat-running\]\s*\{[^}]*flex-direction:\s*row/.test(css),
+    'Expected [data-chat-running] to lay out horizontally as a single row',
+  )
+  assert.ok(
+    /\[data-chat-running\]\s*\{[^}]*align-self:\s*center/.test(css),
+    'Expected [data-chat-running] to be horizontally centered',
+  )
+  assert.ok(
+    /\[data-chat-running\]\s*>\s*span\[aria-hidden="true"\]:empty\s*\{[^}]*display:\s*none/.test(css),
+    'Expected stray divider inside [data-chat-running] to be hidden',
+  )
+  assert.ok(
+    /\[data-chat-flow-kind="turn-tail"\]\s*\+\s*\[data-chat-running\]\s*\{[^}]*display:\s*none/.test(css),
+    'Expected [data-chat-running] after turn-tail to stay hidden',
+  )
   assert.equal(css.includes('--mt-dur-fast: 0ms'), false)
   assert.ok(css.includes('--mt-dur-fast: 140ms'))
   assert.ok(css.includes('prefers-reduced-motion'))

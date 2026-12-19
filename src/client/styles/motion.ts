@@ -373,7 +373,8 @@ body[data-dsh-momotalk][data-mt-no-transition] * {
     animation: none;
     opacity: 0.9;
   }
-  body[data-dsh-momotalk] [data-row-key^="workspace:"][data-mt-status="ongoing"] .mt-ws-status-dot {
+  body[data-dsh-momotalk] [data-row-key^="workspace:"][data-mt-status="ongoing"] .mt-ws-status-dot,
+  body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running]::before {
     animation: none;
     opacity: 1;
   }

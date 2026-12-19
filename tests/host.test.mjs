@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { API_BASE, DEFAULT_CONFIG, PACKAGE_NAME } from '../src/shared/types.ts'
 import { apply, Config, name } from '../src/host/index.ts'
+import { BOOT_SPLASH_MARKER, buildBootSplashInjections } from '../src/host/boot-splash.ts'
 import { registerRoutes } from '../src/host/routes.ts'
 import {
   deleteCharacter,
@@ -585,5 +586,73 @@ describe('host routes, settings, and plugin apply', () => {
     assert.equal(typeof dispose, 'function')
     dispose()
     assert.equal(registered.length, 0)
+  })
+})
+
+describe('host boot splash injection', () => {
+  it('builds safe Daylight and Schale Night splash injections without closing style/script tags', () => {
+    const daylightRows = buildBootSplashInjections('daylight')
+    assert.equal(daylightRows.length, 2)
+    assert.equal(daylightRows[0].kind, 'style')
+    assert.equal(daylightRows[1].kind, 'script')
+    assert.equal(daylightRows[1].placement, 'body')
+    assert.ok(daylightRows[0].text.startsWith(BOOT_SPLASH_MARKER))
+    assert.ok(daylightRows[0].text.includes('#mt-boot-splash'))
+    assert.ok(daylightRows[1].text.includes('mt-boot-splash'))
+    assert.ok(daylightRows[1].text.includes('\\u003csvg'))
+    assert.equal(/<\/style/i.test(daylightRows[0].text), false)
+    assert.equal(/<\/script/i.test(daylightRows[1].text), false)
+
+    const nightRows = buildBootSplashInjections('schale-night')
+    assert.equal(nightRows.length, 2)
+    assert.ok(nightRows[1].text.includes('const MODE = "schale-night"'))
+  })
+
+  it('registers webserver/index-inject listener that respects enabled and themeMode and disposes cleanly', () => {
+    const listeners = new Map()
+    const effects = []
+    const ctx = {
+      on(event, listener) {
+        listeners.set(event, listener)
+        return () => {
+          listeners.delete(event)
+        }
+      },
+      effect(fn) {
+        effects.push(fn())
+      },
+      inject(_deps, cb) {
+        cb({ webServer: { register: () => () => {} } })
+      },
+    }
+
+    apply(ctx)
+    const injectListener = listeners.get('webserver/index-inject')
+    assert.equal(typeof injectListener, 'function')
+
+    // Default enabled: true, daylight
+    const tableDefault = []
+    injectListener(tableDefault)
+    assert.equal(tableDefault.length, 2)
+    assert.ok(tableDefault[1].text.includes('const MODE = "daylight"'))
+
+    // Switched to schale-night
+    writeConfig({ themeMode: 'schale-night' })
+    const tableNight = []
+    injectListener(tableNight)
+    assert.equal(tableNight.length, 2)
+    assert.ok(tableNight[1].text.includes('const MODE = "schale-night"'))
+
+    // Disabled -> zero rows pushed
+    writeConfig({ enabled: false })
+    const tableDisabled = []
+    injectListener(tableDisabled)
+    assert.equal(tableDisabled.length, 0)
+
+    // Clean teardown removes listener
+    for (const cleanup of effects) {
+      if (typeof cleanup === 'function') cleanup()
+    }
+    assert.equal(listeners.has('webserver/index-inject'), false)
   })
 })
