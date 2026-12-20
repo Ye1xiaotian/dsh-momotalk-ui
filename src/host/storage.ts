@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process'
 import {
   copyFileSync,
   mkdirSync,
@@ -13,10 +14,12 @@ import { basename, extname, join, resolve, sep } from 'node:path'
 import {
   DEFAULT_CONFIG,
   PACKAGE_NAME,
+  type AcademyAccent,
   type AssistantBubbleMode,
   type CharacterStoreMap,
   type MomoTalkConfig,
   type MomoTalkStateSnapshot,
+  type NotificationSoundMode,
   type RailMode,
   type ThemeMode,
   type UserBubbleColor,
@@ -84,9 +87,11 @@ const WORKSPACE_KEY_MAX = 300
 const DISPLAY_NAME_MAX = 60
 const CLUB_TAG_MAX = 40
 const BIO_MAX = 120
+const GREETING_MAX = 60
 const AVATAR_DATA_URL_MAX = 32_000
+const WATERMARK_DATA_URL_MAX = 120_000
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
-const AVATAR_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
+const RASTER_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
 const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/g
 const UNSAFE_HTML_RE = /[<>]/g
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
@@ -95,6 +100,8 @@ const THEME_MODES: readonly ThemeMode[] = ['auto', 'daylight', 'schale-night']
 const RAIL_MODES: readonly RailMode[] = ['rail', 'compact']
 const ASSISTANT_BUBBLES: readonly AssistantBubbleMode[] = ['classic-slate', 'clean-card']
 const USER_BUBBLES: readonly UserBubbleColor[] = ['sky', 'coral']
+const SOUND_MODES: readonly NotificationSoundMode[] = ['all', 'background']
+const ACADEMY_ACCENTS: readonly AcademyAccent[] = ['schale', 'millennium', 'trinity', 'abydos', 'gehenna']
 const AVATARS_SUBDIR = 'avatars'
 const MAX_LOCAL_AVATARS = 120
 const MAX_LOCAL_AVATAR_BYTES = 2 * 1024 * 1024
@@ -252,6 +259,34 @@ export function readLocalAvatarFile(fileName: unknown, ctx?: HostContextLike): L
   }
 }
 
+export function openAvatarsDir(ctx?: HostContextLike): { dir: string; opened: boolean } {
+  const dir = resolveAvatarsDir(ctx)
+  mkdirSync(dir, { recursive: true })
+  if (process.env.DSH_MOMOTALK_NO_OPEN === '1') {
+    return { dir, opened: false }
+  }
+  const cmd =
+    process.platform === 'win32'
+      ? 'explorer.exe'
+      : process.platform === 'darwin'
+        ? 'open'
+        : 'xdg-open'
+  try {
+    const child = spawn(cmd, [dir], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    })
+    child.on('error', () => {
+      // Ignore launcher errors so route still returns directory path cleanly.
+    })
+    child.unref()
+    return { dir, opened: true }
+  } catch {
+    return { dir, opened: false }
+  }
+}
+
 function defaultConfigCopy(): MomoTalkConfig {
   return { ...DEFAULT_CONFIG }
 }
@@ -276,6 +311,21 @@ function sanitizeConfigFromDisk(raw: unknown): MomoTalkConfig {
   }
   if (typeof raw.showBio === 'boolean') next.showBio = raw.showBio
   if (typeof raw.showClubTag === 'boolean') next.showClubTag = raw.showClubTag
+  if (typeof raw.autoRandomAvatar === 'boolean') next.autoRandomAvatar = raw.autoRandomAvatar
+  if (typeof raw.soundEnabled === 'boolean') next.soundEnabled = raw.soundEnabled
+  if (typeof raw.soundMode === 'string' && SOUND_MODES.includes(raw.soundMode as NotificationSoundMode)) {
+    next.soundMode = raw.soundMode as NotificationSoundMode
+  }
+  if (
+    typeof raw.soundVolume === 'number' &&
+    Number.isFinite(raw.soundVolume)
+  ) {
+    next.soundVolume = Math.max(0, Math.min(100, Math.round(raw.soundVolume)))
+  }
+  if (typeof raw.academyAccent === 'string' && ACADEMY_ACCENTS.includes(raw.academyAccent as AcademyAccent)) {
+    next.academyAccent = raw.academyAccent as AcademyAccent
+  }
+  if (typeof raw.watermarkEnabled === 'boolean') next.watermarkEnabled = raw.watermarkEnabled
 
   return next
 }
@@ -322,6 +372,47 @@ function validateConfigPatch(patch: unknown): Partial<MomoTalkConfig> {
   if (Object.hasOwn(patch, 'showClubTag') && patch.showClubTag !== undefined) {
     if (typeof patch.showClubTag !== 'boolean') throw new ValidationError('showClubTag must be a boolean')
     clean.showClubTag = patch.showClubTag
+  }
+  if (Object.hasOwn(patch, 'autoRandomAvatar') && patch.autoRandomAvatar !== undefined) {
+    if (typeof patch.autoRandomAvatar !== 'boolean') {
+      throw new ValidationError('autoRandomAvatar must be a boolean')
+    }
+    clean.autoRandomAvatar = patch.autoRandomAvatar
+  }
+  if (Object.hasOwn(patch, 'soundEnabled') && patch.soundEnabled !== undefined) {
+    if (typeof patch.soundEnabled !== 'boolean') {
+      throw new ValidationError('soundEnabled must be a boolean')
+    }
+    clean.soundEnabled = patch.soundEnabled
+  }
+  if (Object.hasOwn(patch, 'soundMode') && patch.soundMode !== undefined) {
+    if (typeof patch.soundMode !== 'string' || !SOUND_MODES.includes(patch.soundMode as NotificationSoundMode)) {
+      throw new ValidationError(`soundMode must be one of: ${SOUND_MODES.join(', ')}`)
+    }
+    clean.soundMode = patch.soundMode as NotificationSoundMode
+  }
+  if (Object.hasOwn(patch, 'soundVolume') && patch.soundVolume !== undefined) {
+    if (
+      typeof patch.soundVolume !== 'number' ||
+      !Number.isInteger(patch.soundVolume) ||
+      patch.soundVolume < 0 ||
+      patch.soundVolume > 100
+    ) {
+      throw new ValidationError('soundVolume must be an integer between 0 and 100')
+    }
+    clean.soundVolume = patch.soundVolume
+  }
+  if (Object.hasOwn(patch, 'academyAccent') && patch.academyAccent !== undefined) {
+    if (typeof patch.academyAccent !== 'string' || !ACADEMY_ACCENTS.includes(patch.academyAccent as AcademyAccent)) {
+      throw new ValidationError(`academyAccent must be one of: ${ACADEMY_ACCENTS.join(', ')}`)
+    }
+    clean.academyAccent = patch.academyAccent as AcademyAccent
+  }
+  if (Object.hasOwn(patch, 'watermarkEnabled') && patch.watermarkEnabled !== undefined) {
+    if (typeof patch.watermarkEnabled !== 'boolean') {
+      throw new ValidationError('watermarkEnabled must be a boolean')
+    }
+    clean.watermarkEnabled = patch.watermarkEnabled
   }
 
   return clean
@@ -372,6 +463,10 @@ function sanitizeCharacterProfile(key: string, profile: unknown): WorkspaceChara
     const bio = sanitizeOptionalText(profile.bio, 'bio', BIO_MAX)
     if (bio !== undefined) sanitized.bio = bio
   }
+  if (Object.hasOwn(profile, 'greeting')) {
+    const greeting = sanitizeOptionalText(profile.greeting, 'greeting', GREETING_MAX)
+    if (greeting !== undefined) sanitized.greeting = greeting
+  }
   if (Object.hasOwn(profile, 'accentColor') && profile.accentColor !== undefined && profile.accentColor !== null) {
     if (typeof profile.accentColor !== 'string') {
       throw new ValidationError('accentColor must be a #rrggbb hex string')
@@ -412,10 +507,43 @@ function sanitizeCharacterProfile(key: string, profile: unknown): WorkspaceChara
       if (trimmed.length > AVATAR_DATA_URL_MAX) {
         throw new ValidationError(`avatarDataUrl must be at most ${AVATAR_DATA_URL_MAX} characters`)
       }
-      if (!AVATAR_DATA_URL_RE.test(trimmed)) {
+      if (!RASTER_DATA_URL_RE.test(trimmed)) {
         throw new ValidationError('avatarDataUrl must be a base64-encoded png, jpeg, or webp data URL')
       }
       sanitized.avatarDataUrl = trimmed
+    }
+  }
+  if (
+    Object.hasOwn(profile, 'avatarFile') &&
+    profile.avatarFile !== undefined &&
+    profile.avatarFile !== null
+  ) {
+    if (typeof profile.avatarFile !== 'string') {
+      throw new ValidationError('avatarFile must be a string')
+    }
+    const trimmed = profile.avatarFile.trim()
+    if (trimmed.length > 0) {
+      const { safeName } = validateLocalAvatarFileName(trimmed)
+      sanitized.avatarFile = safeName
+    }
+  }
+  if (
+    Object.hasOwn(profile, 'watermarkDataUrl') &&
+    profile.watermarkDataUrl !== undefined &&
+    profile.watermarkDataUrl !== null
+  ) {
+    if (typeof profile.watermarkDataUrl !== 'string') {
+      throw new ValidationError('watermarkDataUrl must be a string')
+    }
+    const trimmed = profile.watermarkDataUrl.trim()
+    if (trimmed.length > 0) {
+      if (trimmed.length > WATERMARK_DATA_URL_MAX) {
+        throw new ValidationError(`watermarkDataUrl must be at most ${WATERMARK_DATA_URL_MAX} characters`)
+      }
+      if (!RASTER_DATA_URL_RE.test(trimmed)) {
+        throw new ValidationError('watermarkDataUrl must be a base64-encoded png, jpeg, or webp data URL')
+      }
+      sanitized.watermarkDataUrl = trimmed
     }
   }
 
@@ -563,5 +691,6 @@ export function createStorage(ctx?: HostContextLike) {
     deleteCharacter: (workspaceKey: unknown) => deleteCharacter(workspaceKey, ctx),
     listLocalAvatars: () => listLocalAvatars(ctx),
     readLocalAvatarFile: (fileName: unknown) => readLocalAvatarFile(fileName, ctx),
+    openAvatarsDir: () => openAvatarsDir(ctx),
   }
 }

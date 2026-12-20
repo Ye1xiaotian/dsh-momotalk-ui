@@ -3,12 +3,16 @@ import type { CSSProperties } from 'react'
 import { MOMOTALK_DSH_MARK_SVG } from '../../shared/brand-svg.ts'
 import type { MomoTalkRuntimeStore } from '../../shared/client-contract.ts'
 import type {
+  AcademyAccent,
   AssistantBubbleMode,
   KnownWorkspaceInfo,
+  NotificationSoundMode,
   RailMode,
   ThemeMode,
   UserBubbleColor,
 } from '../../shared/types.ts'
+import { openLocalAvatarsDir } from '../runtime/api.ts'
+import { playMomoTalkChime } from '../runtime/sound.ts'
 
 export interface SettingsPanelProps {
   store: MomoTalkRuntimeStore
@@ -24,6 +28,18 @@ const THEME_OPTIONS: ReadonlyArray<{ value: ThemeMode; label: string; desc: stri
   { value: 'daylight', label: 'MomoTalk Daylight 经典浅色（推荐）', desc: '经典 MomoTalk 桃粉 + 明亮白底' },
   { value: 'schale-night', label: 'Schale Night 深色护眼', desc: '夏莱夜间模式，低眩光深海军蓝' },
   { value: 'auto', label: '跟随 DeepSeek Harness 系统明暗', desc: '自动同步 DeepSeek Harness 浅色 / 深色模式' },
+]
+
+const ACADEMY_ACCENT_OPTIONS: ReadonlyArray<{
+  value: AcademyAccent
+  label: string
+  swatch: string
+}> = [
+  { value: 'schale', label: '夏莱青蓝', swatch: '#4A9FD8' },
+  { value: 'millennium', label: '千年科技蓝', swatch: '#2F86EB' },
+  { value: 'trinity', label: '圣三一暖金', swatch: '#D9962B' },
+  { value: 'abydos', label: '阿拜多斯晴青', swatch: '#28B5B5' },
+  { value: 'gehenna', label: '格黑娜绯红', swatch: '#DC4C64' },
 ]
 
 const RAIL_OPTIONS: ReadonlyArray<{ value: RailMode; label: string; desc: string }> = [
@@ -55,6 +71,15 @@ const USER_BUBBLE_OPTIONS: ReadonlyArray<{
 }> = [
   { value: 'sky', label: '学院天蓝 #4A8ACA（推荐）', swatch: '#4A8ACA' },
   { value: 'coral', label: '桃粉 #FB90A7', swatch: '#FB90A7' },
+]
+
+const SOUND_MODE_OPTIONS: ReadonlyArray<{
+  value: NotificationSoundMode
+  label: string
+  desc: string
+}> = [
+  { value: 'all', label: '全部回复完成', desc: '当前对话与后台工作区完成时都轻响一声' },
+  { value: 'background', label: '仅后台工作区完成', desc: '仅在切到别的会话/工作区且后台跑完时提醒' },
 ]
 
 interface MomoToggleSwitchProps {
@@ -265,6 +290,7 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   const [pendingAction, setPendingAction] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
+  const [dirNotice, setDirNotice] = useState<string | null>(null)
 
   const { config, characters, peerSkinStatus, knownWorkspaces, loading, error } = snapshot
   const normalizedAssistantBubble: AssistantBubbleMode =
@@ -358,7 +384,7 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
         </div>
       ) : null}
 
-      <section className="mt-settings-card" style={cardStyle}>
+      <section className="mt-settings-card" style={isSkinActive ? undefined : cardStyle}>
         <div
           className="mt-settings-toggle-row"
           style={{
@@ -449,7 +475,7 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
         ) : null}
       </section>
 
-      <section className="mt-settings-card" style={cardStyle}>
+      <section className="mt-settings-card" style={isSkinActive ? undefined : cardStyle}>
         <h3 className="mt-settings-section-title" style={sectionTitleStyle}>
           视觉与布局控制
         </h3>
@@ -496,6 +522,89 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
                 >
                   <span style={{ fontWeight: 600 }}>{opt.label}</span>
                   <span style={{ ...mutedStyle, fontSize: 11 }}>{opt.desc}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="mt-settings-field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div className="mt-settings-field-label" style={{ fontWeight: 500 }}>
+            学院点缀色卡（Academy Accent）
+          </div>
+          <div
+            className="mt-academy-grid"
+            style={
+              isSkinActive
+                ? undefined
+                : { display: 'flex', flexWrap: 'wrap', gap: 8 }
+            }
+          >
+            {ACADEMY_ACCENT_OPTIONS.map((opt) => {
+              const active = config.academyAccent === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className="mt-academy-chip"
+                  data-active={active ? 'true' : 'false'}
+                  data-academy={opt.value}
+                  aria-pressed={active}
+                  title={`${opt.label} (${opt.swatch})`}
+                  disabled={pendingAction === 'academyAccent'}
+                  onClick={() =>
+                    void runAction('academyAccent', () =>
+                      store.updateConfig({ academyAccent: opt.value }),
+                    )
+                  }
+                  style={
+                    isSkinActive
+                      ? ({ '--mt-chip-color': opt.swatch } as CSSProperties)
+                      : {
+                          ...fallbackBtnStyle,
+                          padding: '7px 11px',
+                          borderColor: active
+                            ? opt.swatch
+                            : 'var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28))',
+                          background: active
+                            ? `${opt.swatch}22`
+                            : 'var(--dsw-alias-bg-layer-2, transparent)',
+                        }
+                  }
+                >
+                  <span
+                    className="mt-academy-dot"
+                    aria-hidden="true"
+                    style={{
+                      background: opt.swatch,
+                      ...(isSkinActive
+                        ? {}
+                        : {
+                            width: 12,
+                            height: 12,
+                            borderRadius: 999,
+                            display: 'inline-block',
+                            flexShrink: 0,
+                          }),
+                    }}
+                  />
+                  <span className="mt-academy-chip-label" style={{ fontWeight: 600 }}>
+                    {opt.label}
+                  </span>
+                  <span
+                    className="mt-academy-chip-hex"
+                    style={
+                      isSkinActive
+                        ? undefined
+                        : {
+                            fontSize: 10.5,
+                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+                            opacity: 0.72,
+                          }
+                    }
+                  >
+                    {opt.swatch}
+                  </span>
                 </button>
               )
             })}
@@ -738,10 +847,250 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
               }}
             />
           </div>
+
+          <div
+            className="mt-settings-toggle-item"
+            style={
+              isSkinActive
+                ? undefined
+                : {
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28))',
+                    background: 'var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.04))',
+                  }
+            }
+          >
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontWeight: 600, fontSize: 13 }}>右下角陪伴水印层（Companion Watermark）</div>
+              <div style={{ ...mutedStyle, fontSize: 11.5, marginTop: 2 }}>
+                在对话区右下角独立静态层以极低透明度展示当前工作区立绘/头像，零滚动性能损耗
+              </div>
+            </div>
+            <MomoToggleSwitch
+              checked={config.watermarkEnabled}
+              disabled={pendingAction === 'watermarkEnabled'}
+              stateOn="开启"
+              stateOff="关闭"
+              ariaLabel="右下角陪伴水印层"
+              isSkinActive={isSkinActive}
+              onChange={(next) => {
+                void runAction('watermarkEnabled', () =>
+                  store.updateConfig({ watermarkEnabled: next }),
+                )
+              }}
+            />
+          </div>
         </div>
       </section>
 
-      <section className="mt-settings-card" style={cardStyle}>
+      <section className="mt-settings-card" style={isSkinActive ? undefined : cardStyle}>
+        <h3 className="mt-settings-section-title" style={sectionTitleStyle}>
+          互动提示音与本地头像库
+        </h3>
+
+        <div
+          className="mt-settings-toggle-list"
+          style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+        >
+          <div
+            className="mt-settings-toggle-item"
+            style={
+              isSkinActive
+                ? undefined
+                : {
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28))',
+                    background: 'var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.04))',
+                  }
+            }
+          >
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontWeight: 600, fontSize: 13 }}>新工作区自动随机分配图库头像</div>
+              <div style={{ ...mutedStyle, fontSize: 11.5, marginTop: 2 }}>
+                将 PNG / JPEG / WebP 放入本地头像目录后，新发现的工作区会自动抽一张不重复的头像
+              </div>
+            </div>
+            <MomoToggleSwitch
+              checked={config.autoRandomAvatar}
+              disabled={pendingAction === 'autoRandomAvatar'}
+              stateOn="开启"
+              stateOff="关闭"
+              ariaLabel="新工作区自动随机分配图库头像"
+              isSkinActive={isSkinActive}
+              onChange={(next) => {
+                void runAction('autoRandomAvatar', () =>
+                  store.updateConfig({ autoRandomAvatar: next }),
+                )
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <button
+              type="button"
+              className="mt-settings-btn"
+              disabled={pendingAction === 'openAvatarsDir'}
+              style={isSkinActive ? undefined : fallbackBtnStyle}
+              onClick={() =>
+                void runAction('openAvatarsDir', async () => {
+                  const res = await openLocalAvatarsDir()
+                  setDirNotice(
+                    res.opened
+                      ? `已打开头像目录：${res.dir}`
+                      : `头像目录路径：${res.dir || '~/.dsh/dsh-momotalk-ui/avatars/'}`,
+                  )
+                })
+              }
+            >
+              {pendingAction === 'openAvatarsDir' ? '打开中…' : '📂 打开头像目录'}
+            </button>
+            {dirNotice ? (
+              <span style={{ ...mutedStyle, fontSize: 11.5 }}>{dirNotice}</span>
+            ) : null}
+          </div>
+
+          <div
+            className="mt-settings-toggle-item"
+            style={
+              isSkinActive
+                ? undefined
+                : {
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28))',
+                    background: 'var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.04))',
+                  }
+            }
+          >
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontWeight: 600, fontSize: 13 }}>MomoTalk 完成提示音</div>
+              <div style={{ ...mutedStyle, fontSize: 11.5, marginTop: 2 }}>
+                Web Audio API 合成的清脆双音上行叮咚（B5 → E6），无外部音频文件依赖
+              </div>
+            </div>
+            <MomoToggleSwitch
+              checked={config.soundEnabled}
+              disabled={pendingAction === 'soundEnabled'}
+              stateOn="开启"
+              stateOff="关闭"
+              ariaLabel="MomoTalk 完成提示音"
+              isSkinActive={isSkinActive}
+              onChange={(next) => {
+                void runAction('soundEnabled', () => store.updateConfig({ soundEnabled: next }))
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="mt-settings-field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div className="mt-settings-field-label" style={{ fontWeight: 500 }}>
+            提示音触发时机
+          </div>
+          <div
+            className="mt-settings-option-grid"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+              gap: 8,
+            }}
+          >
+            {SOUND_MODE_OPTIONS.map((opt) => {
+              const active = config.soundMode === opt.value
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className="mt-settings-option-btn"
+                  data-active={active ? 'true' : 'false'}
+                  aria-pressed={active}
+                  disabled={!config.soundEnabled || pendingAction === 'soundMode'}
+                  onClick={() =>
+                    void runAction('soundMode', () => store.updateConfig({ soundMode: opt.value }))
+                  }
+                  style={
+                    isSkinActive
+                      ? optionBtnLayoutStyle
+                      : {
+                          ...fallbackBtnStyle,
+                          ...optionBtnLayoutStyle,
+                          borderColor: active
+                            ? '#FB90A7'
+                            : 'var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28))',
+                          background: active
+                            ? 'rgba(251, 144, 167, 0.14)'
+                            : 'var(--dsw-alias-bg-layer-2, transparent)',
+                        }
+                  }
+                >
+                  <span style={{ fontWeight: 600 }}>{opt.label}</span>
+                  <span style={{ ...mutedStyle, fontSize: 11 }}>{opt.desc}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="mt-settings-field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}
+          >
+            <label htmlFor="mt-sound-volume" className="mt-settings-field-label" style={{ fontWeight: 500 }}>
+              提示音音量：{config.soundVolume}%
+            </label>
+            <button
+              type="button"
+              className="mt-settings-btn"
+              disabled={config.soundVolume <= 0}
+              style={isSkinActive ? undefined : fallbackBtnStyle}
+              onClick={() => {
+                playMomoTalkChime({ volume: config.soundVolume, force: true })
+              }}
+            >
+              🔊 试听提示音
+            </button>
+          </div>
+          <input
+            id="mt-sound-volume"
+            className="mt-volume-slider"
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={config.soundVolume}
+            disabled={!config.soundEnabled}
+            onChange={(event) => {
+              const nextVol = Math.max(0, Math.min(100, Math.round(Number(event.target.value))))
+              void runAction('soundVolume', () => store.updateConfig({ soundVolume: nextVol }))
+            }}
+            style={
+              isSkinActive
+                ? { width: '100%', cursor: config.soundEnabled ? 'pointer' : 'not-allowed' }
+                : { width: '100%', accentColor: '#FB90A7', cursor: config.soundEnabled ? 'pointer' : 'not-allowed' }
+            }
+          />
+        </div>
+      </section>
+
+      <section className="mt-settings-card" style={isSkinActive ? undefined : cardStyle}>
         <div
           style={{
             display: 'flex',
@@ -785,38 +1134,41 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
               const displayName = saved?.displayName?.trim() || entry.label
               const clubTag = saved?.clubTag?.trim()
               const bio = saved?.bio?.trim()
-              const avatarUri =
-                saved?.avatarDataUrl ||
-                store.getAvatarDataUri(
-                  entry.workspaceKey,
-                  displayName,
-                  saved?.accentColor,
-                  saved?.patternIndex,
-                )
+              const resolvedAvatar = store.resolveAvatarUrl(entry.workspaceKey, saved, displayName)
               const isResetting = pendingAction === `reset:${entry.workspaceKey}`
 
               return (
-                <div
-                  key={entry.workspaceKey}
-                  className="mt-settings-char-row"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: '10px 12px',
-                    borderRadius: 10,
-                    border:
-                      '1px solid var(--mt-border, var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.22)))',
-                    background:
-                      'var(--mt-surface-elevated, var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.04)))',
-                  }}
-                >
+                  <div
+                    key={entry.workspaceKey}
+                    className="mt-settings-char-row"
+                    style={
+                      isSkinActive
+                        ? undefined
+                        : {
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 12,
+                            padding: '10px 12px',
+                            borderRadius: 10,
+                            border:
+                              '1px solid var(--mt-border, var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.22)))',
+                            background:
+                              'var(--mt-surface-elevated, var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.04)))',
+                          }
+                    }
+                  >
                   <img
                     className="mt-settings-char-avatar"
-                    src={avatarUri}
+                    src={resolvedAvatar.primary}
                     alt={displayName}
                     width={40}
                     height={40}
+                    onError={(event) => {
+                      const img = event.currentTarget
+                      if (img.dataset.mtFallbackApplied === 'true') return
+                      img.dataset.mtFallbackApplied = 'true'
+                      img.src = resolvedAvatar.fallback
+                    }}
                     style={{
                       width: 40,
                       height: 40,

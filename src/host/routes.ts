@@ -7,12 +7,13 @@ import {
   type HostScopeLike,
 } from './storage.ts'
 
-const MAX_BODY_BYTES = 96 * 1024
+const MAX_BODY_BYTES = 256 * 1024
 const STATE_PATH = `/${API_BASE}/state`
 const CONFIG_PATH = `/${API_BASE}/config`
 const CHARACTERS_PATH = `/${API_BASE}/characters`
 const AVATARS_PATH = `/${API_BASE}/avatars`
 const AVATAR_FILE_PATH = `/${API_BASE}/avatars/file`
+const AVATARS_OPEN_DIR_PATH = `/${API_BASE}/avatars/open-dir`
 
 function isLoopbackPeer(address: unknown): boolean {
   if (typeof address !== 'string') return false
@@ -245,6 +246,11 @@ export function registerRoutes(ctx: HostContextLike, scope: HostScopeLike): (() 
         'x-content-type-options': 'nosniff',
       })
       res.end(req.method === 'HEAD' ? undefined : file.buffer)
+    })
+
+    register('avatars-open-dir', AVATARS_OPEN_DIR_PATH, ['POST'], (_req, res) => {
+      const result = storage.openAvatarsDir()
+      sendJson(res, 200, { ok: true, ...result })
     })
 
     return () => {

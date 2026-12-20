@@ -15,6 +15,10 @@ const MT_BODY_ATTRS = [
   'data-mt-user-bubble',
   'data-mt-show-bio',
   'data-mt-show-club',
+  'data-mt-surface',
+  'data-mt-academy',
+  'data-mt-watermark',
+  'data-mt-running',
 ] as const
 
 interface BootEntryLike {
@@ -85,6 +89,9 @@ function stampBodySkinAttributes(body: HTMLElement, config: MomoTalkConfig): voi
       })
     })
   }
+  if (body.hasAttribute('data-mt-surface')) {
+    body.removeAttribute('data-mt-surface')
+  }
   const updates: ReadonlyArray<readonly [string, string]> = [
     [BODY_ATTR, ''],
     ['data-mt-theme', theme],
@@ -93,6 +100,8 @@ function stampBodySkinAttributes(body: HTMLElement, config: MomoTalkConfig): voi
     ['data-mt-user-bubble', config.userBubble],
     ['data-mt-show-bio', config.showBio ? 'true' : 'false'],
     ['data-mt-show-club', config.showClubTag ? 'true' : 'false'],
+    ['data-mt-academy', config.academyAccent],
+    ['data-mt-watermark', config.watermarkEnabled ? 'true' : 'false'],
   ]
   for (const [attr, value] of updates) {
     if (body.getAttribute(attr) !== value) {

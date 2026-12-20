@@ -29,7 +29,7 @@ body[data-dsh-momotalk] {
 }
 
 /* ==========================================================================
-   MOMOTALK DAYLIGHT (Canonical Light — forces light color-scheme & full --dsw-* override)
+   MOMOTALK × SCHALE TERMINAL — DAYLIGHT (Unified Flagship Light Theme)
    ========================================================================== */
 body[data-dsh-momotalk],
 body[data-dsh-momotalk][data-mt-theme="daylight"] {
@@ -37,38 +37,87 @@ body[data-dsh-momotalk][data-mt-theme="daylight"] {
 
   --mt-header-solid: #FB90A7;
   --mt-header-bg: linear-gradient(90deg, #FB90A7 0%, #FC97AC 100%);
+  --mt-header-bg-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.075) 0 8px, transparent 8px 16px);
+  --mt-header-sidebar-bg-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.075) 0 8px, transparent 8px 16px);
+  --mt-header-bg-size: auto;
+  --mt-header-bg-position: 0 0;
+  --mt-header-bg-repeat: repeat;
   --mt-titlebar-bg: #F37E98;
-  --mt-header-border: #EA7E96;
+  --mt-header-border: #E5758F;
+  --mt-header-bottom-highlight: rgba(255, 255, 255, 0.24);
+  --mt-header-telemetry-shadow: 0 2px 0 rgba(76, 91, 112, 0.14);
   --mt-header-text: #FFFFFF;
   --mt-header-text-muted: rgba(255, 255, 255, 0.90);
   --mt-header-hover: rgba(255, 255, 255, 0.22);
   --mt-header-active: rgba(255, 255, 255, 0.34);
+  --mt-header-chip-bg: rgba(255, 255, 255, 0.18);
+  --mt-header-chip-border: rgba(255, 255, 255, 0.34);
+  --mt-header-chip-hover: rgba(255, 255, 255, 0.30);
+  --mt-brand-mark-color: #FFFFFF;
+  --mt-brand-badge-bg: rgba(255, 255, 255, 0.24);
+  --mt-brand-badge-border: rgba(255, 255, 255, 0.48);
+  --mt-brand-badge-text: #FFFFFF;
+  --mt-brand-badge-radius: 4px;
+  --mt-tab-bg: rgba(255, 255, 255, 0.20);
+  --mt-tab-hover-bg: rgba(255, 255, 255, 0.32);
+  --mt-tab-text: #FFFFFF;
+  --mt-tab-active-bg: #FFFFFF;
+  --mt-tab-active-text: #E06380;
+  --mt-tab-active-shadow: 0 2px 0 rgba(154, 46, 74, 0.18);
+  --mt-pill-lead-bg: #2D3B4E;
+  --mt-pill-body-bg: #FFFFFF;
+  --mt-pill-text: #2D3748;
+  --mt-pill-border: rgba(45, 59, 78, 0.30);
+  --mt-pill-divider: rgba(45, 59, 78, 0.16);
+  --mt-pill-shadow: 2px 2px 0 rgba(45, 59, 78, 0.26);
+  --mt-pill-shadow-hover: 2px 3px 0 rgba(45, 59, 78, 0.32);
+  --mt-pill-club-bg: var(--mt-accent-soft);
+  --mt-pill-club-border: var(--mt-accent-border);
+  --mt-pill-club-text: var(--mt-accent-strong);
 
-  --mt-rail-bg: #4C5B70;
-  --mt-rail-border: #3D4B5E;
+  /* Default Academy Accent (Schale — Daylight) */
+  --mt-accent-primary: #4A9FD8;
+  --mt-accent-strong: #2B7AB3;
+  --mt-accent-soft: #E9F5FC;
+  --mt-accent-border: #A8D4F0;
+  --mt-accent-cel: rgba(74, 159, 216, 0.22);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #5AC8D8 36%, #FB90A7 68%, transparent 100%);
+  --mt-accent-on-primary: #FFFFFF;
+  --mt-accent-pill-bg: var(--mt-accent-strong);
+  --mt-list-dot-bg: radial-gradient(rgba(76, 91, 112, 0.055) 1px, transparent 1px);
+  --mt-ws-idle-rail: #C8D7E6;
+  --mt-ws-active-bg: var(--mt-accent-soft);
+  --mt-ws-active-shadow: 0 2px 0 var(--mt-accent-cel);
+  --mt-ws-club-bg: var(--mt-accent-soft);
+  --mt-ws-club-border: var(--mt-accent-border);
+  --mt-ws-club-text: var(--mt-accent-strong);
+  --mt-rail-divider: rgba(255, 255, 255, 0.22);
+
+  --mt-rail-bg: #3D4B5E;
+  --mt-rail-border: #2F3C4E;
   --mt-rail-icon: #C2CDDB;
   --mt-rail-icon-hover: #FFFFFF;
   --mt-rail-hover-bg: rgba(255, 255, 255, 0.14);
   --mt-rail-active-bg: rgba(255, 255, 255, 0.22);
-  --mt-rail-accent: #FB90A7;
+  --mt-rail-accent: var(--mt-accent-primary);
 
-  --mt-list-bg: #F4F7F9;
-  --mt-list-footer-bg: #EBF1F4;
-  --mt-sidebar-bg: #F4F7F9;
-  --mt-canvas-bg: #FFFFFF;
+  --mt-list-bg: #E6EDF6;
+  --mt-list-footer-bg: #DCE6F2;
+  --mt-sidebar-bg: #E6EDF6;
+  --mt-canvas-bg: #EBF1F8;
   --mt-card-bg: #FFFFFF;
   --mt-card-elevated: #FFFFFF;
   --mt-surface: #FFFFFF;
-  --mt-surface-elevated: #F4F7F9;
-  --mt-subtle-bg: #F0F4F8;
+  --mt-surface-elevated: #F2F6FB;
+  --mt-subtle-bg: #F0F5FA;
   --mt-overlay-bg: rgba(15, 23, 42, 0.44);
   --mt-header-fg: #FFFFFF;
   --mt-coral-border: #FB90A7;
-  --mt-row-hover: #EBF1F6;
+  --mt-row-hover: #DDE8F4;
   --mt-selected-bg: #FFEDF1;
   --mt-selected-border: #FB90A7;
-  --mt-border: #DCE5EC;
-  --mt-border-strong: #C5D2DD;
+  --mt-border: #CFDCE9;
+  --mt-border-strong: #B6C7DA;
   --mt-thread-guide: #F4B8C6;
 
   --mt-text-primary: #2D3748;
@@ -93,8 +142,8 @@ body[data-dsh-momotalk][data-mt-theme="daylight"] {
   --mt-assistant-card-text: #2D3748;
   --mt-slate-bubble-bg: #4C5B70;
   --mt-slate-bubble-text: #FFFFFF;
-  --mt-cel-bubble-shadow: 0 2px 0 rgba(74, 138, 202, 0.13);
-  --mt-slate-bubble-shadow: 0 2px 0 rgba(45, 55, 72, 0.20);
+  --mt-cel-bubble-shadow: 0 2px 0 var(--mt-accent-cel);
+  --mt-slate-bubble-shadow: 0 2px 0 rgba(36, 46, 62, 0.24);
 
   --mt-reply-bg: #F0F4F8;
   --mt-reply-border: #DCE5EC;
@@ -109,12 +158,12 @@ body[data-dsh-momotalk][data-mt-theme="daylight"] {
 
   --mt-scrollbar-thumb: rgba(76, 91, 112, 0.24);
   --mt-scrollbar-thumb-hover: rgba(76, 91, 112, 0.42);
-  --mt-shadow-card: 0 1px 3px rgba(76, 91, 112, 0.08);
-  --mt-shadow-choice: 0 2px 6px rgba(76, 91, 112, 0.12);
-  --mt-shadow-popover: 0 8px 24px rgba(45, 55, 72, 0.14);
+  --mt-shadow-card: 0 2px 0 rgba(76, 91, 112, 0.10);
+  --mt-shadow-choice: 0 2px 0 rgba(76, 91, 112, 0.14);
+  --mt-shadow-popover: 0 3px 0 rgba(45, 55, 72, 0.14), 0 10px 24px rgba(45, 55, 72, 0.14);
 
   /* Full DSH Semantic Token Override (blocks any host dark-mode bleed in Daylight) */
-  --dsw-alias-bg-base: #FFFFFF;
+  --dsw-alias-bg-base: #EBF1F8;
   --dsw-alias-bg-document-preview: #F4F7F9;
   --dsw-alias-bg-presentation-stage: #1E2736;
   --dsw-alias-label-document-preview: #5A6B80;
@@ -131,7 +180,7 @@ body[data-dsh-momotalk][data-mt-theme="daylight"] {
   --dsw-alias-bg-skeleton: rgba(76, 91, 112, 0.08);
   --dsw-alias-appearance-selected-fill: #FFEDF1;
   --dsw-alias-appearance-selected-border: #FB90A7;
-  --dsw-specific-sidebar-fill: #F4F7F9;
+  --dsw-specific-sidebar-fill: #E6EDF6;
   --dsw-specific-input-major: #FFFFFF;
   --dsw-specific-login-input: #F4F7F9;
   --dsw-specific-bubble: #FFEDF1;
@@ -146,9 +195,9 @@ body[data-dsh-momotalk][data-mt-theme="daylight"] {
   --dsw-alias-border-inverted: rgba(0, 0, 0, 0);
   --dsw-alias-border-inverted2: rgba(0, 0, 0, 0);
   --dsw-alias-border-l1: #E9EFF4;
-  --dsw-alias-border-l2: #DCE5EC;
-  --dsw-alias-border-l2-darkmode-thin: #DCE5EC;
-  --dsw-alias-border-l3: #CDD8E2;
+  --dsw-alias-border-l2: #CFDCE9;
+  --dsw-alias-border-l2-darkmode-thin: #CFDCE9;
+  --dsw-alias-border-l3: #B6C7DA;
   --dsw-alias-border-l4: #BCC9D6;
   --dsw-alias-border-selected: #FB90A7;
   --dsw-alias-label-primary: #2D3748;
@@ -218,45 +267,100 @@ body[data-dsh-momotalk][data-mt-theme="daylight"] {
 }
 
 /* ==========================================================================
-   SCHALE NIGHT (Slate-Navy Dark Ergonomic Mode + Complete --dsw-* Parity)
+   MOMO × SCHALE TERMINAL — SCHALE NIGHT (Unified Flagship Dark Command Mode)
    ========================================================================== */
 body[data-dsh-momotalk][data-mt-theme="schale-night"] {
   color-scheme: dark;
 
-  --mt-header-solid: #E87892;
-  --mt-header-bg: linear-gradient(90deg, #E2708B 0%, #F2859E 100%);
-  --mt-titlebar-bg: #D4647F;
-  --mt-header-border: #C45B74;
-  --mt-header-text: #FFFFFF;
-  --mt-header-text-muted: rgba(255, 255, 255, 0.90);
-  --mt-header-hover: rgba(255, 255, 255, 0.18);
-  --mt-header-active: rgba(255, 255, 255, 0.28);
+  --mt-header-solid: #162030;
+  --mt-header-bg: linear-gradient(90deg, #162030 0%, #1B273A 100%);
+  --mt-header-sidebar-bg-image:
+    linear-gradient(90deg, #FB90A7 0%, #FB90A7 62%, var(--mt-accent-primary) 100%),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.06) 0 8px, transparent 8px 16px),
+    linear-gradient(180deg, #1C293D 0%, #162030 100%);
+  --mt-header-bg-image:
+    linear-gradient(90deg, var(--mt-accent-primary) 0%, var(--mt-accent-primary) 54%, #FB90A7 100%),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.06) 0 8px, transparent 8px 16px),
+    linear-gradient(180deg, #1C293D 0%, #162030 100%);
+  --mt-header-bg-size: 100% 3px, auto, 100% 100%;
+  --mt-header-bg-position: 0 0, 0 0, 0 0;
+  --mt-header-bg-repeat: no-repeat, repeat, no-repeat;
+  --mt-titlebar-bg: #111826;
+  --mt-header-border: #283850;
+  --mt-header-bottom-highlight: rgba(148, 176, 218, 0.08);
+  --mt-header-telemetry-shadow: 0 2px 0 rgba(4, 8, 16, 0.56);
+  --mt-header-text: #EAF0F8;
+  --mt-header-text-muted: rgba(234, 240, 248, 0.80);
+  --mt-header-hover: rgba(148, 176, 218, 0.14);
+  --mt-header-active: rgba(148, 176, 218, 0.24);
+  --mt-header-chip-bg: rgba(148, 176, 218, 0.12);
+  --mt-header-chip-border: rgba(148, 176, 218, 0.26);
+  --mt-header-chip-hover: rgba(148, 176, 218, 0.22);
+  --mt-brand-mark-color: #FB90A7;
+  --mt-brand-badge-bg: var(--mt-accent-soft);
+  --mt-brand-badge-border: var(--mt-accent-border);
+  --mt-brand-badge-text: var(--mt-accent-strong);
+  --mt-brand-badge-radius: 4px;
+  --mt-tab-bg: rgba(148, 176, 218, 0.10);
+  --mt-tab-hover-bg: rgba(148, 176, 218, 0.20);
+  --mt-tab-text: #D7E2F0;
+  --mt-tab-active-bg: var(--mt-accent-primary);
+  --mt-tab-active-text: #0F172A;
+  --mt-tab-active-shadow: 0 2px 0 rgba(6, 10, 18, 0.45);
+  --mt-pill-lead-bg: var(--mt-accent-primary);
+  --mt-pill-body-bg: #223047;
+  --mt-pill-text: #EAF0F8;
+  --mt-pill-border: var(--mt-accent-border);
+  --mt-pill-divider: rgba(148, 176, 218, 0.22);
+  --mt-pill-shadow: 2px 2px 0 rgba(6, 10, 18, 0.56);
+  --mt-pill-shadow-hover: 2px 3px 0 rgba(6, 10, 18, 0.64);
+  --mt-pill-club-bg: var(--mt-accent-soft);
+  --mt-pill-club-border: var(--mt-accent-border);
+  --mt-pill-club-text: var(--mt-accent-strong);
 
-  --mt-rail-bg: #253042;
-  --mt-rail-border: #1A2230;
+  /* Default Academy Accent (Schale — Schale Night) */
+  --mt-accent-primary: #5AC8D8;
+  --mt-accent-strong: #8CE0EC;
+  --mt-accent-soft: rgba(90, 200, 216, 0.16);
+  --mt-accent-border: rgba(90, 200, 216, 0.42);
+  --mt-accent-cel: rgba(6, 10, 18, 0.54);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #5AC8D8 36%, #FB90A7 68%, transparent 100%);
+  --mt-accent-on-primary: #0F172A;
+  --mt-accent-pill-bg: var(--mt-accent-primary);
+  --mt-list-dot-bg: radial-gradient(rgba(148, 176, 218, 0.055) 1px, transparent 1px);
+  --mt-ws-idle-rail: #2A3A52;
+  --mt-ws-active-bg: var(--mt-accent-soft);
+  --mt-ws-active-shadow: 0 2px 0 rgba(4, 8, 16, 0.54);
+  --mt-ws-club-bg: var(--mt-accent-soft);
+  --mt-ws-club-border: var(--mt-accent-border);
+  --mt-ws-club-text: var(--mt-accent-strong);
+  --mt-rail-divider: rgba(148, 176, 218, 0.24);
+
+  --mt-rail-bg: #151E2C;
+  --mt-rail-border: #0C131E;
   --mt-rail-icon: #9FB0C7;
   --mt-rail-icon-hover: #FFFFFF;
   --mt-rail-hover-bg: rgba(255, 255, 255, 0.10);
-  --mt-rail-active-bg: rgba(251, 144, 167, 0.24);
-  --mt-rail-accent: #FB90A7;
+  --mt-rail-active-bg: var(--mt-accent-soft);
+  --mt-rail-accent: var(--mt-accent-primary);
 
-  --mt-list-bg: #1E2736;
-  --mt-list-footer-bg: #18202D;
-  --mt-sidebar-bg: #1E2736;
-  --mt-canvas-bg: #161D28;
-  --mt-card-bg: #1E2736;
-  --mt-card-elevated: #263245;
-  --mt-surface: #1E2736;
-  --mt-surface-elevated: #263245;
-  --mt-subtle-bg: #263245;
+  --mt-list-bg: #121A28;
+  --mt-list-footer-bg: #0E1522;
+  --mt-sidebar-bg: #121A28;
+  --mt-canvas-bg: #0D1420;
+  --mt-card-bg: #1B2638;
+  --mt-card-elevated: #233046;
+  --mt-surface: #1B2638;
+  --mt-surface-elevated: #233046;
+  --mt-subtle-bg: #222F44;
   --mt-overlay-bg: rgba(6, 10, 18, 0.68);
   --mt-header-fg: #FFFFFF;
   --mt-coral-border: #FB90A7;
-  --mt-row-hover: #243042;
+  --mt-row-hover: #1E2B40;
   --mt-selected-bg: #322430;
   --mt-selected-border: #FB90A7;
-  --mt-border: #2E3D52;
-  --mt-border-strong: #3E506A;
+  --mt-border: #2A3A52;
+  --mt-border-strong: #3C506E;
   --mt-thread-guide: #6E4554;
 
   --mt-text-primary: #EAF0F8;
@@ -274,10 +378,10 @@ body[data-dsh-momotalk][data-mt-theme="schale-night"] {
   --mt-user-bubble-bg-hover: #5E9CDA;
   --mt-user-bubble-text: #FFFFFF;
 
-  --mt-clean-card-bg: #1E2736;
-  --mt-clean-card-border: #33455E;
-  --mt-assistant-card-bg: #1E2736;
-  --mt-assistant-card-border: #33455E;
+  --mt-clean-card-bg: #1B2638;
+  --mt-clean-card-border: #334864;
+  --mt-assistant-card-bg: #1B2638;
+  --mt-assistant-card-border: #334864;
   --mt-assistant-card-text: #EAF0F8;
   --mt-slate-bubble-bg: #3A495E;
   --mt-slate-bubble-text: #FFFFFF;
@@ -297,18 +401,18 @@ body[data-dsh-momotalk][data-mt-theme="schale-night"] {
 
   --mt-scrollbar-thumb: rgba(148, 176, 218, 0.24);
   --mt-scrollbar-thumb-hover: rgba(148, 176, 218, 0.42);
-  --mt-shadow-card: 0 1px 4px rgba(0, 0, 0, 0.28);
-  --mt-shadow-choice: 0 2px 6px rgba(0, 0, 0, 0.28);
-  --mt-shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.46);
+  --mt-shadow-card: 0 2px 0 rgba(6, 10, 18, 0.36);
+  --mt-shadow-choice: 0 2px 0 rgba(6, 10, 18, 0.42);
+  --mt-shadow-popover: 0 3px 0 rgba(6, 10, 18, 0.48), 0 12px 28px rgba(0, 0, 0, 0.48);
 
   /* Complete DSH Semantic Token Override (Schale Night — zero light-mode fallback bleed) */
-  --dsw-alias-bg-base: #161D28;
-  --dsw-alias-bg-document-preview: #161D28;
-  --dsw-alias-bg-presentation-stage: #0F151E;
+  --dsw-alias-bg-base: #0D1420;
+  --dsw-alias-bg-document-preview: #0D1420;
+  --dsw-alias-bg-presentation-stage: #080D16;
   --dsw-alias-label-document-preview: #B7C5D8;
-  --dsw-alias-bg-layer-1: #1E2736;
-  --dsw-alias-bg-layer-2: #263245;
-  --dsw-alias-bg-layer-3: #2E3D52;
+  --dsw-alias-bg-layer-1: #1B2638;
+  --dsw-alias-bg-layer-2: #233046;
+  --dsw-alias-bg-layer-3: #2A3A52;
   --dsw-alias-bg-mask-1: rgba(6, 10, 18, 0.46);
   --dsw-alias-bg-mask-2: rgba(6, 10, 18, 0.28);
   --dsw-alias-bg-mask-3: rgba(6, 10, 18, 0.68);
@@ -319,7 +423,7 @@ body[data-dsh-momotalk][data-mt-theme="schale-night"] {
   --dsw-alias-bg-skeleton: rgba(148, 176, 218, 0.12);
   --dsw-alias-appearance-selected-fill: #322430;
   --dsw-alias-appearance-selected-border: #FB90A7;
-  --dsw-specific-sidebar-fill: #1E2736;
+  --dsw-specific-sidebar-fill: #121A28;
   --dsw-specific-input-major: #1E2736;
   --dsw-specific-login-input: #1E2736;
   --dsw-specific-bubble: #322430;
@@ -334,9 +438,9 @@ body[data-dsh-momotalk][data-mt-theme="schale-night"] {
   --dsw-alias-border-inverted: rgba(255, 255, 255, 0.08);
   --dsw-alias-border-inverted2: rgba(255, 255, 255, 0.04);
   --dsw-alias-border-l1: #263347;
-  --dsw-alias-border-l2: #2E3D52;
-  --dsw-alias-border-l2-darkmode-thin: #2E3D52;
-  --dsw-alias-border-l3: #394B64;
+  --dsw-alias-border-l2: #2A3A52;
+  --dsw-alias-border-l2-darkmode-thin: #2A3A52;
+  --dsw-alias-border-l3: #3C506E;
   --dsw-alias-border-l4: #475C7A;
   --dsw-alias-border-selected: #FB90A7;
   --dsw-alias-label-primary: #EAF0F8;
@@ -403,6 +507,99 @@ body[data-dsh-momotalk][data-mt-theme="schale-night"] {
   background-color: var(--mt-canvas-bg);
   color: var(--mt-text-primary);
   font-family: var(--mt-font-sans);
+}
+
+/* ==========================================================================
+   ACADEMY ACCENT PALETTES (5 Kivotos Academies — Daylight + Schale Night)
+   ========================================================================== */
+body[data-dsh-momotalk][data-mt-academy="schale"] {
+  --mt-accent-primary: #4A9FD8;
+  --mt-accent-strong: #2B7AB3;
+  --mt-accent-soft: #E9F5FC;
+  --mt-accent-border: #A8D4F0;
+  --mt-accent-cel: rgba(74, 159, 216, 0.22);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #5AC8D8 36%, #FB90A7 68%, transparent 100%);
+}
+
+body[data-dsh-momotalk][data-mt-academy="millennium"] {
+  --mt-accent-primary: #2F86EB;
+  --mt-accent-strong: #1D64BA;
+  --mt-accent-soft: #E8F2FE;
+  --mt-accent-border: #A2C9F7;
+  --mt-accent-cel: rgba(47, 134, 235, 0.22);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #38BDF8 34%, #2F86EB 68%, transparent 100%);
+}
+
+body[data-dsh-momotalk][data-mt-academy="trinity"] {
+  --mt-accent-primary: #D9962B;
+  --mt-accent-strong: #A86D12;
+  --mt-accent-soft: #FDF5E4;
+  --mt-accent-border: #ECCB8B;
+  --mt-accent-cel: rgba(217, 150, 43, 0.22);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #F2B94B 36%, #D9962B 68%, transparent 100%);
+}
+
+body[data-dsh-momotalk][data-mt-academy="abydos"] {
+  --mt-accent-primary: #28B5B5;
+  --mt-accent-strong: #198585;
+  --mt-accent-soft: #E6F8F8;
+  --mt-accent-border: #9AE0E0;
+  --mt-accent-cel: rgba(40, 181, 181, 0.22);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #4DD6D6 35%, #28B5B5 68%, transparent 100%);
+}
+
+body[data-dsh-momotalk][data-mt-academy="gehenna"] {
+  --mt-accent-primary: #DC4C64;
+  --mt-accent-strong: #B02F46;
+  --mt-accent-soft: #FDECEF;
+  --mt-accent-border: #F2A8B5;
+  --mt-accent-cel: rgba(220, 76, 100, 0.22);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #F26D85 35%, #DC4C64 68%, transparent 100%);
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"][data-mt-academy="schale"] {
+  --mt-accent-primary: #5AC8D8;
+  --mt-accent-strong: #8CE0EC;
+  --mt-accent-soft: rgba(90, 200, 216, 0.16);
+  --mt-accent-border: rgba(90, 200, 216, 0.42);
+  --mt-accent-cel: rgba(6, 10, 18, 0.52);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #5AC8D8 36%, #FB90A7 68%, transparent 100%);
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"][data-mt-academy="millennium"] {
+  --mt-accent-primary: #38BDF8;
+  --mt-accent-strong: #7DD3FC;
+  --mt-accent-soft: rgba(56, 189, 248, 0.16);
+  --mt-accent-border: rgba(56, 189, 248, 0.44);
+  --mt-accent-cel: rgba(6, 10, 18, 0.52);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #38BDF8 34%, #60A5FA 68%, transparent 100%);
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"][data-mt-academy="trinity"] {
+  --mt-accent-primary: #F2B94B;
+  --mt-accent-strong: #FAD37C;
+  --mt-accent-soft: rgba(242, 185, 75, 0.16);
+  --mt-accent-border: rgba(242, 185, 75, 0.42);
+  --mt-accent-cel: rgba(6, 10, 18, 0.52);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #FAD37C 36%, #F2B94B 68%, transparent 100%);
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"][data-mt-academy="abydos"] {
+  --mt-accent-primary: #4DD6D6;
+  --mt-accent-strong: #8AEAEA;
+  --mt-accent-soft: rgba(77, 214, 214, 0.16);
+  --mt-accent-border: rgba(77, 214, 214, 0.42);
+  --mt-accent-cel: rgba(6, 10, 18, 0.52);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #8AEAEA 35%, #4DD6D6 68%, transparent 100%);
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"][data-mt-academy="gehenna"] {
+  --mt-accent-primary: #F26D85;
+  --mt-accent-strong: #FF9DB0;
+  --mt-accent-soft: rgba(242, 109, 133, 0.18);
+  --mt-accent-border: rgba(242, 109, 133, 0.44);
+  --mt-accent-cel: rgba(6, 10, 18, 0.52);
+  --mt-accent-beam: linear-gradient(90deg, transparent 0%, #FF9DB0 35%, #F26D85 68%, transparent 100%);
 }
 
 /* Optional Sensei Coral Bubble Variant */

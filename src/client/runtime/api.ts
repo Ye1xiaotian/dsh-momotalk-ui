@@ -1,12 +1,14 @@
 import {
   API_BASE,
   DEFAULT_CONFIG,
+  type AcademyAccent,
   type AssistantBubbleMode,
   type CharacterStoreMap,
   type LocalAvatarLibraryItem,
   type LocalAvatarLibraryResponse,
   type MomoTalkConfig,
   type MomoTalkStateSnapshot,
+  type NotificationSoundMode,
   type RailMode,
   type ThemeMode,
   type UserBubbleColor,
@@ -19,8 +21,27 @@ const THEME_MODES: readonly ThemeMode[] = ['auto', 'daylight', 'schale-night']
 const RAIL_MODES: readonly RailMode[] = ['rail', 'compact']
 const ASSISTANT_BUBBLES: readonly AssistantBubbleMode[] = ['classic-slate', 'clean-card']
 const USER_BUBBLES: readonly UserBubbleColor[] = ['sky', 'coral']
+const SOUND_MODES: readonly NotificationSoundMode[] = ['all', 'background']
+const ACADEMY_ACCENTS: readonly AcademyAccent[] = ['schale', 'millennium', 'trinity', 'abydos', 'gehenna']
+const GREETING_MAX = 60
 const AVATAR_DATA_URL_MAX = 32_000
-const AVATAR_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
+const WATERMARK_DATA_URL_MAX = 120_000
+const RASTER_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
+const AVATAR_FILE_EXT_RE = /\.(png|jpe?g|webp)$/i
+const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/
+
+function isValidAvatarFileName(name: string): boolean {
+  const trimmed = name.trim()
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= 180 &&
+    !CONTROL_CHARS_RE.test(trimmed) &&
+    !trimmed.includes('..') &&
+    !trimmed.includes('/') &&
+    !trimmed.includes('\\') &&
+    AVATAR_FILE_EXT_RE.test(trimmed)
+  )
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -50,6 +71,18 @@ export function normalizeConfig(raw: unknown, base: MomoTalkConfig = DEFAULT_CON
   }
   if (typeof raw.showBio === 'boolean') next.showBio = raw.showBio
   if (typeof raw.showClubTag === 'boolean') next.showClubTag = raw.showClubTag
+  if (typeof raw.autoRandomAvatar === 'boolean') next.autoRandomAvatar = raw.autoRandomAvatar
+  if (typeof raw.soundEnabled === 'boolean') next.soundEnabled = raw.soundEnabled
+  if (typeof raw.soundMode === 'string' && SOUND_MODES.includes(raw.soundMode as NotificationSoundMode)) {
+    next.soundMode = raw.soundMode as NotificationSoundMode
+  }
+  if (typeof raw.soundVolume === 'number' && Number.isFinite(raw.soundVolume)) {
+    next.soundVolume = Math.max(0, Math.min(100, Math.round(raw.soundVolume)))
+  }
+  if (typeof raw.academyAccent === 'string' && ACADEMY_ACCENTS.includes(raw.academyAccent as AcademyAccent)) {
+    next.academyAccent = raw.academyAccent as AcademyAccent
+  }
+  if (typeof raw.watermarkEnabled === 'boolean') next.watermarkEnabled = raw.watermarkEnabled
   return next
 }
 
@@ -64,6 +97,10 @@ export function normalizeCharacters(raw: unknown): CharacterStoreMap {
     if (typeof entry.displayName === 'string') profile.displayName = entry.displayName
     if (typeof entry.clubTag === 'string') profile.clubTag = entry.clubTag
     if (typeof entry.bio === 'string') profile.bio = entry.bio
+    if (typeof entry.greeting === 'string') {
+      const greeting = entry.greeting.trim().slice(0, GREETING_MAX).trim()
+      if (greeting.length > 0) profile.greeting = greeting
+    }
     if (typeof entry.accentColor === 'string') profile.accentColor = entry.accentColor
     if (typeof entry.patternIndex === 'number' && Number.isInteger(entry.patternIndex)) {
       profile.patternIndex = entry.patternIndex
@@ -72,9 +109,22 @@ export function normalizeCharacters(raw: unknown): CharacterStoreMap {
       typeof entry.avatarDataUrl === 'string' &&
       entry.avatarDataUrl.length > 0 &&
       entry.avatarDataUrl.length <= AVATAR_DATA_URL_MAX &&
-      AVATAR_DATA_URL_RE.test(entry.avatarDataUrl)
+      RASTER_DATA_URL_RE.test(entry.avatarDataUrl)
     ) {
       profile.avatarDataUrl = entry.avatarDataUrl
+    }
+    if (typeof entry.avatarFile === 'string' && isValidAvatarFileName(entry.avatarFile)) {
+      profile.avatarFile = entry.avatarFile.trim()
+    }
+    if (typeof entry.watermarkDataUrl === 'string') {
+      const watermarkDataUrl = entry.watermarkDataUrl.trim()
+      if (
+        watermarkDataUrl.length > 0 &&
+        watermarkDataUrl.length <= WATERMARK_DATA_URL_MAX &&
+        RASTER_DATA_URL_RE.test(watermarkDataUrl)
+      ) {
+        profile.watermarkDataUrl = watermarkDataUrl
+      }
     }
     result[key] = profile
   }
@@ -214,9 +264,23 @@ export async function fetchLocalAvatars(): Promise<LocalAvatarLibraryResponse> {
         fileName,
         label,
         bytes,
-        url: resolveApiUrl(`avatars/file?name=${encodeURIComponent(fileName)}`),
+        url: resolveLocalAvatarFileUrl(fileName),
       })
     }
   }
   return { dir, items }
+}
+
+export function resolveLocalAvatarFileUrl(fileName: string): string {
+  return resolveApiUrl(`avatars/file?name=${encodeURIComponent(fileName)}`)
+}
+
+export async function openLocalAvatarsDir(): Promise<{ dir: string; opened: boolean }> {
+  const data = await requestJson<{ ok: true; dir?: unknown; opened?: unknown }>('avatars/open-dir', {
+    method: 'POST',
+  })
+  return {
+    dir: typeof data.dir === 'string' ? data.dir : '',
+    opened: Boolean(data.opened),
+  }
 }

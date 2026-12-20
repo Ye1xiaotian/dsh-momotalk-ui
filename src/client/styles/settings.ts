@@ -14,12 +14,18 @@ body[data-dsh-momotalk] .mt-settings-panel {
 body[data-dsh-momotalk] .mt-settings-card,
 body[data-dsh-momotalk] .mt-settings-section {
   background: var(--mt-card-bg);
-  border: 1px solid var(--mt-border);
-  border-radius: var(--mt-radius-lg);
+  border: 1.5px solid var(--mt-border-strong);
+  border-radius: 10px;
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 2px 0 var(--mt-border);
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"] .mt-settings-card,
+body[data-dsh-momotalk][data-mt-theme="schale-night"] .mt-settings-section {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 0 rgba(4, 8, 16, 0.44);
 }
 
 body[data-dsh-momotalk] .mt-settings-header {
@@ -116,17 +122,20 @@ body[data-dsh-momotalk] .mt-settings-toggle-item {
   gap: 16px;
   padding: 10px 12px;
   border-radius: var(--mt-radius-md);
-  border: 1px solid var(--mt-border);
+  border: 1.5px solid var(--mt-border);
   background: var(--mt-subtle-bg);
 }
 
-body[data-dsh-momotalk] .mt-toggle-btn {
+body[data-dsh-momotalk] .mt-toggle-btn,
+body[data-dsh-momotalk] .mt-toggle-btn[role="switch"],
+body[data-dsh-momotalk] .mt-toggle-btn[role="switch"][aria-checked="true"] {
   appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 3px 4px;
   border: none;
+  border-color: transparent;
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
@@ -149,7 +158,7 @@ body[data-dsh-momotalk] .mt-toggle-state {
 }
 
 body[data-dsh-momotalk] .mt-toggle-btn[aria-checked="true"] .mt-toggle-state {
-  color: var(--mt-coral-strong);
+  color: var(--mt-accent-strong, var(--mt-coral-strong));
 }
 
 body[data-dsh-momotalk] .mt-toggle-track {
@@ -158,21 +167,21 @@ body[data-dsh-momotalk] .mt-toggle-track {
   height: 24px;
   border-radius: 999px;
   background: var(--mt-border-strong);
-  border: 1px solid var(--mt-border-strong);
+  border: 1.5px solid var(--mt-border-strong);
   box-sizing: border-box;
   flex: none;
   transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard);
 }
 
 body[data-dsh-momotalk] .mt-toggle-btn[aria-checked="true"] .mt-toggle-track {
-  background: var(--mt-coral);
-  border-color: var(--mt-header-border);
+  background: var(--mt-accent-primary, var(--mt-coral));
+  border-color: var(--mt-accent-strong, var(--mt-header-border));
 }
 
 body[data-dsh-momotalk] .mt-toggle-thumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 1.5px;
+  left: 1.5px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -187,15 +196,16 @@ body[data-dsh-momotalk] .mt-toggle-btn[aria-checked="true"] .mt-toggle-thumb {
 }
 
 body[data-dsh-momotalk] .mt-toggle-btn:hover:not(:disabled) .mt-toggle-track {
-  border-color: var(--mt-coral);
+  border-color: var(--mt-accent-primary, var(--mt-coral));
 }
 
-body[data-dsh-momotalk] .mt-toggle-btn:focus-visible {
+body[data-dsh-momotalk] .mt-toggle-btn:focus-visible,
+body[data-dsh-momotalk] .mt-toggle-btn[role="switch"]:focus-visible {
   outline: none;
 }
 
 body[data-dsh-momotalk] .mt-toggle-btn:focus-visible .mt-toggle-track {
-  outline: 2px solid var(--mt-coral);
+  outline: 2px solid var(--mt-accent-primary, var(--mt-coral));
   outline-offset: 2px;
 }
 
@@ -231,7 +241,7 @@ body[data-dsh-momotalk] .mt-settings-btn {
   min-height: 30px;
   padding: 6px 12px;
   border-radius: var(--mt-radius-sm);
-  border: 1px solid var(--mt-border);
+  border: 1.5px solid var(--mt-border);
   background: var(--mt-subtle-bg);
   color: var(--mt-text-secondary);
   font-family: inherit;
@@ -239,7 +249,8 @@ body[data-dsh-momotalk] .mt-settings-btn {
   font-weight: 500;
   line-height: 1.4;
   cursor: pointer;
-  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-fast) var(--mt-ease-standard), transform var(--mt-dur-press) var(--mt-ease-out);
+  box-shadow: 0 2px 0 var(--mt-border);
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-press) var(--mt-ease-out), transform var(--mt-dur-press) var(--mt-ease-out);
 }
 
 body[data-dsh-momotalk] .mt-settings-option:hover:not(:disabled),
@@ -248,18 +259,21 @@ body[data-dsh-momotalk] .mt-settings-btn:hover:not(:disabled) {
   background: var(--mt-row-hover);
   border-color: var(--mt-border-strong);
   color: var(--mt-text-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--mt-border-strong);
 }
 
 body[data-dsh-momotalk] .mt-settings-option:active:not(:disabled),
 body[data-dsh-momotalk] .mt-settings-option-btn:active:not(:disabled),
 body[data-dsh-momotalk] .mt-settings-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
 }
 
 body[data-dsh-momotalk] .mt-settings-option:focus-visible,
 body[data-dsh-momotalk] .mt-settings-option-btn:focus-visible,
 body[data-dsh-momotalk] .mt-settings-btn:focus-visible {
-  outline: 2px solid var(--mt-coral);
+  outline: 2px solid var(--mt-accent-primary, var(--mt-coral));
   outline-offset: 2px;
 }
 
@@ -268,30 +282,45 @@ body[data-dsh-momotalk] .mt-settings-option-btn:disabled,
 body[data-dsh-momotalk] .mt-settings-btn:disabled {
   opacity: 0.48;
   cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 body[data-dsh-momotalk] .mt-settings-option-btn[data-active="true"] {
-  background: var(--mt-selected-bg);
-  border-color: var(--mt-coral);
+  background: var(--mt-accent-soft, var(--mt-selected-bg));
+  border-color: var(--mt-accent-primary, var(--mt-coral));
   color: var(--mt-text-primary);
-  box-shadow: 0 0 0 1px var(--mt-coral);
+  box-shadow: 0 2px 0 var(--mt-accent-cel, var(--mt-accent-border, var(--mt-coral)));
 }
 
 body[data-dsh-momotalk] .mt-settings-option-btn[data-active="true"]:hover:not(:disabled) {
-  background: var(--mt-selected-bg);
-  border-color: var(--mt-coral-strong);
+  background: var(--mt-accent-soft, var(--mt-selected-bg));
+  border-color: var(--mt-accent-strong, var(--mt-coral-strong));
   color: var(--mt-text-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--mt-accent-cel, var(--mt-accent-border, var(--mt-coral-strong)));
+}
+
+body[data-dsh-momotalk] .mt-settings-option-btn[data-active="true"]:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
 }
 
 body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="sky"][data-active="true"] {
   background: rgba(74, 138, 202, 0.14);
   border-color: var(--mt-sky);
-  box-shadow: 0 0 0 1px var(--mt-sky);
+  box-shadow: 0 2px 0 rgba(74, 138, 202, 0.36);
 }
 
 body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="sky"][data-active="true"]:hover:not(:disabled) {
   background: rgba(74, 138, 202, 0.18);
   border-color: var(--mt-sky-hover);
+  box-shadow: 0 3px 0 rgba(74, 138, 202, 0.42);
+}
+
+body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="sky"][data-active="true"]:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
 }
 
 body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="sky"]:focus-visible {
@@ -299,49 +328,190 @@ body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="sky"]:focus-vi
   outline-offset: 2px;
 }
 
+body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="coral"][data-active="true"] {
+  background: var(--mt-coral-soft);
+  border-color: var(--mt-coral);
+  box-shadow: 0 2px 0 rgba(251, 144, 167, 0.45);
+}
+
+body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="coral"][data-active="true"]:hover:not(:disabled) {
+  border-color: var(--mt-coral-strong);
+  box-shadow: 0 3px 0 rgba(224, 99, 128, 0.42);
+}
+
+body[data-dsh-momotalk] .mt-settings-option-btn[data-user-bubble="coral"][data-active="true"]:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
+}
+
+/* Academy Accent Swatch Selector (.mt-academy-*) */
+body[data-dsh-momotalk] .mt-academy-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+body[data-dsh-momotalk] .mt-academy-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border-radius: var(--mt-radius-sm);
+  border: 1.5px solid var(--mt-border);
+  background: var(--mt-subtle-bg);
+  color: var(--mt-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--mt-border);
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-press) var(--mt-ease-out), transform var(--mt-dur-press) var(--mt-ease-out);
+}
+
+body[data-dsh-momotalk] .mt-academy-chip:hover:not(:disabled) {
+  background: var(--mt-row-hover);
+  border-color: var(--mt-chip-color, var(--mt-border-strong));
+  color: var(--mt-text-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--mt-border-strong);
+}
+
+body[data-dsh-momotalk] .mt-academy-chip:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
+}
+
+body[data-dsh-momotalk] .mt-academy-chip:focus-visible {
+  outline: 2px solid var(--mt-chip-color, var(--mt-accent-primary, var(--mt-coral)));
+  outline-offset: 2px;
+}
+
+body[data-dsh-momotalk] .mt-academy-chip:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+body[data-dsh-momotalk] .mt-academy-chip[data-active="true"] {
+  background: var(--mt-accent-soft, var(--mt-selected-bg));
+  border-color: var(--mt-chip-color, var(--mt-accent-primary, var(--mt-coral)));
+  color: var(--mt-text-primary);
+  box-shadow: 0 2px 0 var(--mt-chip-color, var(--mt-accent-primary, var(--mt-coral)));
+}
+
+body[data-dsh-momotalk] .mt-academy-chip[data-active="true"]:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--mt-chip-color, var(--mt-accent-primary, var(--mt-coral)));
+}
+
+body[data-dsh-momotalk] .mt-academy-chip[data-active="true"]:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
+}
+
+body[data-dsh-momotalk] .mt-academy-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+  display: inline-block;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 0 1px rgba(45, 55, 72, 0.24);
+  box-sizing: border-box;
+}
+
+body[data-dsh-momotalk] .mt-academy-chip[data-active="true"] .mt-academy-dot {
+  box-shadow: 0 0 0 1.5px var(--mt-chip-color, var(--mt-accent-primary, var(--mt-coral)));
+}
+
+body[data-dsh-momotalk] .mt-academy-chip-hex {
+  font-family: var(--mt-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--mt-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
 body[data-dsh-momotalk] .mt-settings-btn-ghost {
   background: transparent;
   border-color: transparent;
   color: var(--mt-text-secondary);
+  box-shadow: none;
 }
 
 body[data-dsh-momotalk] .mt-settings-btn-ghost:hover:not(:disabled) {
   background: var(--mt-row-hover);
   border-color: var(--mt-border);
   color: var(--mt-text-primary);
+  transform: none;
+  box-shadow: none;
+}
+
+body[data-dsh-momotalk] .mt-settings-btn-ghost:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 body[data-dsh-momotalk] .mt-settings-option-active,
 body[data-dsh-momotalk] .mt-settings-btn-primary {
-  background: var(--mt-coral);
-  border-color: var(--mt-header-border);
-  color: #FFFFFF;
+  background: var(--mt-accent-pill-bg, var(--mt-accent-primary, var(--mt-coral)));
+  border-color: var(--mt-accent-strong, var(--mt-header-border));
+  color: var(--mt-accent-on-primary, #FFFFFF);
   font-weight: 600;
+  box-shadow: 0 2px 0 var(--mt-accent-cel, var(--mt-header-border));
 }
 
 body[data-dsh-momotalk] .mt-settings-option-active:hover:not(:disabled),
 body[data-dsh-momotalk] .mt-settings-btn-primary:hover:not(:disabled) {
-  background: var(--mt-coral-strong);
-  border-color: var(--mt-coral-strong);
-  color: #FFFFFF;
+  background: var(--mt-accent-pill-bg, var(--mt-accent-strong, var(--mt-coral-strong)));
+  background-image: linear-gradient(rgba(15, 23, 42, 0.12), rgba(15, 23, 42, 0.12));
+  border-color: var(--mt-accent-strong, var(--mt-coral-strong));
+  color: var(--mt-accent-on-primary, #FFFFFF);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--mt-accent-cel, rgba(45, 55, 72, 0.28));
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"] .mt-settings-option-active:hover:not(:disabled),
+body[data-dsh-momotalk][data-mt-theme="schale-night"] .mt-settings-btn-primary:hover:not(:disabled) {
+  background: var(--mt-accent-strong, var(--mt-coral-strong));
+  background-image: none;
+  border-color: var(--mt-accent-strong, var(--mt-coral-strong));
+  color: var(--mt-accent-on-primary, #0F172A);
+}
+
+body[data-dsh-momotalk] .mt-settings-option-active:active:not(:disabled),
+body[data-dsh-momotalk] .mt-settings-btn-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
 }
 
 body[data-dsh-momotalk] .mt-settings-btn-danger {
   border-color: var(--mt-selected-border);
   color: var(--mt-coral-strong);
   background: transparent;
+  box-shadow: 0 2px 0 rgba(224, 99, 128, 0.20);
 }
 
 body[data-dsh-momotalk] .mt-settings-btn-danger:hover:not(:disabled) {
   background: var(--mt-coral-soft);
   border-color: var(--mt-coral-strong);
+  box-shadow: 0 3px 0 rgba(224, 99, 128, 0.26);
+}
+
+body[data-dsh-momotalk] .mt-settings-btn-danger:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
 }
 
 body[data-dsh-momotalk] .mt-settings-select {
   height: 32px;
   padding: 0 10px;
   border-radius: var(--mt-radius-sm);
-  border: 1px solid var(--mt-border-strong);
+  border: 1.5px solid var(--mt-border-strong);
   background: var(--mt-subtle-bg);
   color: var(--mt-text-primary);
   font-size: 12.5px;
@@ -354,8 +524,8 @@ body[data-dsh-momotalk] .mt-settings-select:hover:not(:disabled) {
 
 body[data-dsh-momotalk] .mt-settings-select:focus-visible {
   outline: none;
-  border-color: var(--mt-coral);
-  box-shadow: 0 0 0 2px rgba(251, 144, 167, 0.24);
+  border-color: var(--mt-accent-primary, var(--mt-coral));
+  box-shadow: 0 0 0 2px var(--mt-accent-soft, rgba(251, 144, 167, 0.24));
 }
 
 body[data-dsh-momotalk] .mt-settings-checkbox {
@@ -369,13 +539,13 @@ body[data-dsh-momotalk] .mt-settings-checkbox {
 
 body[data-dsh-momotalk] .mt-settings-switch-input,
 body[data-dsh-momotalk] .mt-settings-checkbox input {
-  accent-color: var(--mt-coral);
+  accent-color: var(--mt-accent-primary, var(--mt-coral));
   cursor: pointer;
 }
 
 body[data-dsh-momotalk] .mt-settings-switch-input:focus-visible,
 body[data-dsh-momotalk] .mt-settings-checkbox input:focus-visible {
-  outline: 2px solid var(--mt-coral);
+  outline: 2px solid var(--mt-accent-primary, var(--mt-coral));
   outline-offset: 2px;
 }
 
@@ -390,9 +560,9 @@ body[data-dsh-momotalk] .mt-settings-char-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 9px 12px;
   border-radius: var(--mt-radius-md);
-  border: 1px solid var(--mt-border);
+  border: 1.5px solid var(--mt-border);
   background: var(--mt-subtle-bg);
 }
 
@@ -473,17 +643,21 @@ body[data-dsh-momotalk] .mt-modal-backdrop {
 body[data-dsh-momotalk] .mt-modal-card {
   position: relative;
   z-index: 40;
-  width: min(460px, 100%);
+  width: min(480px, 100%);
   max-height: calc(100vh - 32px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   background: var(--mt-card-bg);
   color: var(--mt-text-primary);
-  border: 1px solid var(--mt-border-strong);
+  border: 2px solid var(--mt-border-strong);
   border-radius: var(--mt-radius-lg);
-  box-shadow: var(--mt-shadow-popover);
+  box-shadow: 0 4px 0 rgba(45, 55, 72, 0.14), var(--mt-shadow-popover);
   font-family: var(--mt-font-sans);
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"] .mt-modal-card {
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.44), var(--mt-shadow-popover);
 }
 
 body[data-dsh-momotalk] .mt-modal-header {
@@ -494,7 +668,7 @@ body[data-dsh-momotalk] .mt-modal-header {
   padding: 12px 16px;
   background: var(--mt-header-bg);
   color: var(--mt-header-text);
-  border-bottom: 1px solid var(--mt-header-border);
+  border-bottom: 1.5px solid var(--mt-header-border);
 }
 
 body[data-dsh-momotalk] .mt-modal-title {
@@ -586,21 +760,30 @@ body[data-dsh-momotalk] .mt-modal-library-item {
   gap: 4px;
   padding: 6px 4px;
   border-radius: var(--mt-radius-md);
-  border: 1px solid var(--mt-border);
+  border: 1.5px solid var(--mt-border);
   background: var(--mt-subtle-bg);
   color: var(--mt-text-secondary);
   font-family: inherit;
   font-size: 10.5px;
   cursor: pointer;
   min-width: 0;
-  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard);
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), transform var(--mt-dur-press) var(--mt-ease-out);
 }
 
 body[data-dsh-momotalk] .mt-modal-library-item:hover:not(:disabled),
-body[data-dsh-momotalk] .mt-modal-library-item:focus-visible {
-  background: var(--mt-selected-bg);
-  border-color: var(--mt-coral);
-  color: var(--mt-coral-strong);
+body[data-dsh-momotalk] .mt-modal-library-item:focus-visible,
+body[data-dsh-momotalk] .mt-modal-library-item[data-active="true"] {
+  background: var(--mt-accent-soft, var(--mt-selected-bg));
+  border-color: var(--mt-accent-primary, var(--mt-coral));
+  color: var(--mt-accent-strong, var(--mt-coral-strong));
+}
+
+body[data-dsh-momotalk] .mt-modal-library-item[data-active="true"] {
+  box-shadow: 0 2px 0 var(--mt-accent-cel, var(--mt-accent-border, var(--mt-coral-soft)));
+}
+
+body[data-dsh-momotalk] .mt-volume-slider {
+  accent-color: var(--mt-accent-primary, var(--mt-coral));
 }
 
 body[data-dsh-momotalk] .mt-modal-library-item:disabled {
@@ -711,7 +894,7 @@ body[data-dsh-momotalk] .mt-modal-textarea {
   box-sizing: border-box;
   padding: 8px 10px;
   border-radius: var(--mt-radius-sm);
-  border: 1px solid var(--mt-border-strong);
+  border: 1.5px solid var(--mt-border-strong);
   background: var(--mt-subtle-bg);
   color: var(--mt-text-primary);
   font-family: var(--mt-font-sans);
@@ -728,9 +911,73 @@ body[data-dsh-momotalk] .mt-modal-textarea:hover:not(:disabled) {
 
 body[data-dsh-momotalk] .mt-modal-input:focus,
 body[data-dsh-momotalk] .mt-modal-textarea:focus {
-  border-color: var(--mt-coral);
+  border-color: var(--mt-accent-primary, var(--mt-coral));
   background: var(--mt-card-bg);
-  box-shadow: 0 0 0 2px rgba(251, 144, 167, 0.24);
+  box-shadow: 0 0 0 2px var(--mt-accent-soft, rgba(251, 144, 167, 0.24));
+}
+
+/* Watermark Transparency Preview (.mt-watermark-*) */
+body[data-dsh-momotalk] .mt-modal-watermark-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+body[data-dsh-momotalk] .mt-modal-watermark-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--mt-text-tertiary);
+  font-family: var(--mt-font-mono);
+}
+
+body[data-dsh-momotalk] .mt-watermark-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--mt-radius-md);
+  border: 1.5px solid var(--mt-border);
+  background: var(--mt-subtle-bg);
+}
+
+body[data-dsh-momotalk] .mt-watermark-preview {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  border-radius: var(--mt-radius-sm);
+  border: 1.5px solid var(--mt-border-strong);
+  background-color: #FFFFFF;
+  background-image:
+    linear-gradient(45deg, #E2E8F0 25%, transparent 25%),
+    linear-gradient(-45deg, #E2E8F0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #E2E8F0 75%),
+    linear-gradient(-45deg, transparent 75%, #E2E8F0 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow: 0 2px 0 var(--mt-border);
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"] .mt-watermark-preview {
+  background-color: #161D28;
+  background-image:
+    linear-gradient(45deg, #263245 25%, transparent 25%),
+    linear-gradient(-45deg, #263245 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #263245 75%),
+    linear-gradient(-45deg, transparent 75%, #263245 75%);
+}
+
+body[data-dsh-momotalk] .mt-watermark-preview-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 body[data-dsh-momotalk] .mt-modal-swatches {
@@ -781,39 +1028,55 @@ body[data-dsh-momotalk] .mt-modal-pattern-btn {
   min-height: 46px;
   padding: 6px;
   border-radius: var(--mt-radius-md);
-  border: 1px solid var(--mt-border);
+  border: 1.5px solid var(--mt-border);
   background: var(--mt-subtle-bg);
   color: var(--mt-text-secondary);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-fast) var(--mt-ease-standard), transform var(--mt-dur-press) var(--mt-ease-out);
+  box-shadow: 0 2px 0 var(--mt-border);
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-press) var(--mt-ease-out), transform var(--mt-dur-press) var(--mt-ease-out);
 }
 
 body[data-dsh-momotalk] .mt-modal-pattern:hover,
 body[data-dsh-momotalk] .mt-modal-pattern-btn:hover {
   background: var(--mt-row-hover);
   border-color: var(--mt-border-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--mt-border-strong);
+}
+
+body[data-dsh-momotalk] .mt-modal-pattern:active,
+body[data-dsh-momotalk] .mt-modal-pattern-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
 }
 
 body[data-dsh-momotalk] .mt-modal-pattern:focus-visible,
 body[data-dsh-momotalk] .mt-modal-pattern-btn:focus-visible {
-  outline: 2px solid var(--mt-coral);
+  outline: 2px solid var(--mt-accent-primary, var(--mt-coral));
   outline-offset: 2px;
 }
 
 body[data-dsh-momotalk] .mt-modal-pattern-active,
 body[data-dsh-momotalk] .mt-modal-pattern-btn[data-selected="true"] {
-  background: var(--mt-selected-bg);
-  border-color: var(--mt-coral);
-  color: var(--mt-coral-strong);
-  box-shadow: 0 0 0 1px var(--mt-coral);
+  background: var(--mt-accent-soft, var(--mt-selected-bg));
+  border-color: var(--mt-accent-primary, var(--mt-coral));
+  color: var(--mt-accent-strong, var(--mt-coral-strong));
+  box-shadow: 0 2px 0 var(--mt-accent-cel, var(--mt-accent-border, var(--mt-coral)));
 }
 
 body[data-dsh-momotalk] .mt-modal-pattern-active:hover,
 body[data-dsh-momotalk] .mt-modal-pattern-btn[data-selected="true"]:hover {
-  background: var(--mt-selected-bg);
-  border-color: var(--mt-coral-strong);
+  background: var(--mt-accent-soft, var(--mt-selected-bg));
+  border-color: var(--mt-accent-strong, var(--mt-coral-strong));
+  box-shadow: 0 3px 0 var(--mt-accent-cel, var(--mt-accent-border, var(--mt-coral-strong)));
+}
+
+body[data-dsh-momotalk] .mt-modal-pattern-active:active,
+body[data-dsh-momotalk] .mt-modal-pattern-btn[data-selected="true"]:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
 }
 
 body[data-dsh-momotalk] .mt-modal-footer {
@@ -822,7 +1085,7 @@ body[data-dsh-momotalk] .mt-modal-footer {
   justify-content: space-between;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid var(--mt-border);
+  border-top: 1.5px solid var(--mt-border);
   background: var(--mt-subtle-bg);
 }
 
@@ -842,7 +1105,7 @@ body[data-dsh-momotalk] .mt-modal-btn {
   min-height: 30px;
   padding: 6px 14px;
   border-radius: var(--mt-radius-sm);
-  border: 1px solid var(--mt-border-strong);
+  border: 1.5px solid var(--mt-border-strong);
   background: var(--mt-card-bg);
   color: var(--mt-text-primary);
   font-family: inherit;
@@ -850,41 +1113,65 @@ body[data-dsh-momotalk] .mt-modal-btn {
   font-weight: 500;
   line-height: 1.4;
   cursor: pointer;
-  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), transform var(--mt-dur-press) var(--mt-ease-out);
+  box-shadow: 0 2px 0 var(--mt-border);
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-press) var(--mt-ease-out), transform var(--mt-dur-press) var(--mt-ease-out);
 }
 
 body[data-dsh-momotalk] .mt-modal-btn:hover:not(:disabled) {
   background: var(--mt-row-hover);
   border-color: var(--mt-text-tertiary);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--mt-border-strong);
 }
 
 body[data-dsh-momotalk] .mt-modal-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
 }
 
 body[data-dsh-momotalk] .mt-modal-btn:focus-visible {
-  outline: 2px solid var(--mt-coral);
+  outline: 2px solid var(--mt-accent-primary, var(--mt-coral));
   outline-offset: 2px;
 }
 
 body[data-dsh-momotalk] .mt-modal-btn:disabled {
   opacity: 0.48;
   cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 body[data-dsh-momotalk] .mt-modal-btn-primary,
 body[data-dsh-momotalk] .mt-modal-btn-save {
-  background: var(--mt-coral);
-  border-color: var(--mt-header-border);
-  color: #FFFFFF;
+  background: var(--mt-accent-pill-bg, var(--mt-accent-primary, var(--mt-coral)));
+  border-color: var(--mt-accent-strong, var(--mt-header-border));
+  color: var(--mt-accent-on-primary, #FFFFFF);
   font-weight: 600;
+  box-shadow: 0 2px 0 var(--mt-accent-cel, var(--mt-header-border));
 }
 
 body[data-dsh-momotalk] .mt-modal-btn-primary:hover:not(:disabled),
 body[data-dsh-momotalk] .mt-modal-btn-save:hover:not(:disabled) {
-  background: var(--mt-coral-strong);
-  border-color: var(--mt-coral-strong);
-  color: #FFFFFF;
+  background: var(--mt-accent-pill-bg, var(--mt-accent-strong, var(--mt-coral-strong)));
+  background-image: linear-gradient(rgba(15, 23, 42, 0.12), rgba(15, 23, 42, 0.12));
+  border-color: var(--mt-accent-strong, var(--mt-coral-strong));
+  color: var(--mt-accent-on-primary, #FFFFFF);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--mt-accent-cel, rgba(45, 55, 72, 0.28));
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"] .mt-modal-btn-primary:hover:not(:disabled),
+body[data-dsh-momotalk][data-mt-theme="schale-night"] .mt-modal-btn-save:hover:not(:disabled) {
+  background: var(--mt-accent-strong, var(--mt-coral-strong));
+  background-image: none;
+  border-color: var(--mt-accent-strong, var(--mt-coral-strong));
+  color: var(--mt-accent-on-primary, #0F172A);
+}
+
+body[data-dsh-momotalk] .mt-modal-btn-primary:active:not(:disabled),
+body[data-dsh-momotalk] .mt-modal-btn-save:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
 }
 
 body[data-dsh-momotalk] .mt-modal-btn-danger,
@@ -892,11 +1179,19 @@ body[data-dsh-momotalk] .mt-modal-btn-reset {
   border-color: var(--mt-selected-border);
   color: var(--mt-coral-strong);
   background: transparent;
+  box-shadow: 0 2px 0 rgba(224, 99, 128, 0.20);
 }
 
 body[data-dsh-momotalk] .mt-modal-btn-danger:hover:not(:disabled),
 body[data-dsh-momotalk] .mt-modal-btn-reset:hover:not(:disabled) {
   background: var(--mt-coral-soft);
   border-color: var(--mt-coral-strong);
+  box-shadow: 0 3px 0 rgba(224, 99, 128, 0.26);
+}
+
+body[data-dsh-momotalk] .mt-modal-btn-danger:active:not(:disabled),
+body[data-dsh-momotalk] .mt-modal-btn-reset:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
 }
 `;

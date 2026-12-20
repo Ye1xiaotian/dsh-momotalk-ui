@@ -1,16 +1,32 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { normalizeCharacters } from '../src/client/runtime/api.ts'
+import { normalizeCharacters, normalizeConfig } from '../src/client/runtime/api.ts'
 import {
   getDefaultAccent,
   getDefaultDisplayName,
   generateAvatarDataUri,
 } from '../src/client/runtime/avatar-gen.ts'
+import { pickRandomUnusedAvatar } from '../src/client/runtime/avatar-pool.ts'
+import { playMomoTalkChime, resetSoundCooldownForTest } from '../src/client/runtime/sound.ts'
 import { createSkinGuard, resolveEffectiveTheme } from '../src/client/runtime/skin-guard.ts'
 import { createMomoTalkStore } from '../src/client/runtime/store.ts'
 import { pickEnteringNodes } from '../src/client/runtime/chat-grouper.ts'
-import { buildMomoTalkCss } from '../src/client/styles/index.ts'
+import {
+  formatHeroClock,
+  getHeroPeriodSpec,
+  pickHeroGreeting,
+  resolveHeroDisplayLine,
+  resolveHeroTimePeriod,
+} from '../src/client/runtime/hero-greeting.ts'
+import { resolveWatermarkSource } from '../src/client/runtime/watermark.ts'
+import {
+  buildMomoTalkCss,
+  chatCss,
+  composerHeroCss,
+  motionCss,
+  sidebarCss,
+} from '../src/client/styles/index.ts'
 import { DEFAULT_CONFIG } from '../src/shared/types.ts'
 
 function createMockElement() {
@@ -172,6 +188,69 @@ function collectStyleRules(cssText, out = []) {
     i += 1
   }
   return out
+}
+
+function extractMediaBlocks(cssText, queryPattern) {
+  const blocks = []
+  const len = cssText.length
+  let i = 0
+  let quote = null
+  let tokenStart = 0
+
+  while (i < len) {
+    const ch = cssText[i]
+    if (quote) {
+      if (ch === '\\' && i + 1 < len) {
+        i += 2
+        continue
+      }
+      if (ch === quote) quote = null
+      i += 1
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch
+      i += 1
+      continue
+    }
+    if (ch === ';') {
+      tokenStart = i + 1
+      i += 1
+      continue
+    }
+    if (ch === '{') {
+      const prelude = cssText.slice(tokenStart, i).trim()
+      let depth = 1
+      let j = i + 1
+      let innerQuote = null
+      while (j < len && depth > 0) {
+        const c = cssText[j]
+        if (innerQuote) {
+          if (c === '\\' && j + 1 < len) {
+            j += 2
+            continue
+          }
+          if (c === innerQuote) innerQuote = null
+        } else if (c === '"' || c === "'") {
+          innerQuote = c
+        } else if (c === '{') {
+          depth += 1
+        } else if (c === '}') {
+          depth -= 1
+        }
+        j += 1
+      }
+      const body = cssText.slice(i + 1, j - 1)
+      if (/^@media\b/i.test(prelude) && queryPattern.test(prelude)) {
+        blocks.push(body)
+      }
+      tokenStart = j
+      i = j
+      continue
+    }
+    i += 1
+  }
+  return blocks
 }
 
 test('avatar-gen produces deterministic Kivotos SVG data URIs and CJK/Latin initials', () => {
@@ -433,4 +512,531 @@ test('normalizeCharacters and store.upsertCharacter preserve valid avatarDataUrl
     globalThis.fetch = prevFetch
     globalThis.localStorage = prevStorage
   }
+})
+
+test('hero-greeting: resolves morning, afternoon, evening, and late-night boundaries accurately', () => {
+  assert.equal(resolveHeroTimePeriod(new Date(2026, 11, 20, 5, 0)), 'morning')
+  assert.equal(resolveHeroTimePeriod(new Date(2026, 11, 20, 11, 29)), 'morning')
+  assert.equal(resolveHeroTimePeriod(new Date(2026, 11, 20, 11, 30)), 'afternoon')
+  assert.equal(resolveHeroTimePeriod(new Date(2026, 11, 20, 17, 59)), 'afternoon')
+  assert.equal(resolveHeroTimePeriod(new Date(2026, 11, 20, 18, 0)), 'evening')
+  assert.equal(resolveHeroTimePeriod(new Date(2026, 11, 20, 22, 59)), 'evening')
+  assert.equal(resolveHeroTimePeriod(new Date(2026, 11, 20, 23, 0)), 'late-night')
+  assert.equal(resolveHeroTimePeriod(new Date(2026, 11, 20, 2, 15)), 'late-night')
+  assert.equal(resolveHeroTimePeriod(new Date(2026, 11, 20, 4, 59)), 'late-night')
+
+  assert.equal(formatHeroClock(new Date(2026, 11, 20, 7, 5)), '07:05')
+  assert.equal(formatHeroClock(new Date(2026, 11, 20, 23, 40)), '23:40')
+})
+
+test('hero-greeting: each time period provides distinct Arona greetings with wrap-around cycling', () => {
+  for (const period of ['morning', 'afternoon', 'evening', 'late-night']) {
+    const spec = getHeroPeriodSpec(period)
+    assert.ok(spec.badge.length > 0)
+    assert.ok(spec.lines.length >= 4)
+    const first = pickHeroGreeting(period, 0)
+    const wrapped = pickHeroGreeting(period, spec.lines.length)
+    assert.equal(wrapped.index, 0)
+    assert.equal(wrapped.line.headline, first.line.headline)
+    const prev = pickHeroGreeting(period, -1)
+    assert.equal(prev.index, spec.lines.length - 1)
+  }
+})
+
+test('pickRandomUnusedAvatar prefers unassigned avatars, avoids excludeFileName, and handles edge cases', () => {
+  assert.equal(pickRandomUnusedAvatar([], {}), null)
+
+  const items = [{ fileName: 'a.png' }, { fileName: 'b.png' }, { fileName: 'c.png' }]
+  const assigned = {
+    'ws:1': { workspaceKey: 'ws:1', avatarFile: 'a.png' },
+    'ws:2': { workspaceKey: 'ws:2', avatarFile: 'b.png' },
+  }
+  // Only c.png is unused
+  assert.equal(pickRandomUnusedAvatar(items, assigned, undefined, () => 0), 'c.png')
+
+  // All used -> falls back to anything except excludeFileName
+  const allUsed = {
+    ...assigned,
+    'ws:3': { workspaceKey: 'ws:3', avatarFile: 'c.png' },
+  }
+  const rerolled = pickRandomUnusedAvatar(items, allUsed, 'a.png', () => 0)
+  assert.equal(rerolled, 'b.png')
+
+  // Single item -> returns itself
+  assert.equal(pickRandomUnusedAvatar([{ fileName: 'only.png' }], {}, 'only.png', () => 0), 'only.png')
+})
+
+test('normalizeConfig and normalizeCharacters validate sound settings and avatarFile', () => {
+  const cfg = normalizeConfig({
+    autoRandomAvatar: false,
+    soundEnabled: false,
+    soundMode: 'background',
+    soundVolume: 140,
+  })
+  assert.equal(cfg.autoRandomAvatar, false)
+  assert.equal(cfg.soundEnabled, false)
+  assert.equal(cfg.soundMode, 'background')
+  assert.equal(cfg.soundVolume, 100)
+
+  const fallbackCfg = normalizeConfig({ soundMode: 'invalid', soundVolume: -20 })
+  assert.equal(fallbackCfg.soundMode, DEFAULT_CONFIG.soundMode)
+  assert.equal(fallbackCfg.soundVolume, 0)
+
+  const chars = normalizeCharacters({
+    'ws:ok': { avatarFile: 'arona.webp' },
+    'ws:bad1': { avatarFile: '../secret.png' },
+    'ws:bad2': { avatarFile: 'vector.svg' },
+    'ws:bad3': { avatarFile: 'nested/pic.jpg' },
+  })
+  assert.equal(chars['ws:ok'].avatarFile, 'arona.webp')
+  assert.equal(chars['ws:bad1'].avatarFile, undefined)
+  assert.equal(chars['ws:bad2'].avatarFile, undefined)
+  assert.equal(chars['ws:bad3'].avatarFile, undefined)
+})
+
+test('playMomoTalkChime degrades safely without Web Audio and enforces cooldown', () => {
+  const prevAudio = globalThis.AudioContext
+  resetSoundCooldownForTest()
+  try {
+    delete globalThis.AudioContext
+    assert.equal(playMomoTalkChime({ volume: 60 }), false)
+
+    let created = 0
+    const makeParam = () => ({
+      setValueAtTime() {},
+      linearRampToValueAtTime() {},
+      exponentialRampToValueAtTime() {},
+    })
+    globalThis.AudioContext = class MockAudioContext {
+      constructor() {
+        created += 1
+        this.state = 'running'
+        this.currentTime = 0
+        this.destination = {}
+      }
+      resume() {
+        return Promise.resolve()
+      }
+      createGain() {
+        return { gain: makeParam(), connect() {} }
+      }
+      createBiquadFilter() {
+        return { type: 'lowpass', frequency: makeParam(), Q: makeParam(), connect() {} }
+      }
+      createOscillator() {
+        return { type: 'sine', frequency: makeParam(), connect() {}, start() {}, stop() {} }
+      }
+      close() {
+        return Promise.resolve()
+      }
+    }
+
+    assert.equal(playMomoTalkChime({ volume: 0, force: true }), false)
+    assert.equal(playMomoTalkChime({ volume: 60, nowMs: 10_000 }), true)
+    assert.equal(playMomoTalkChime({ volume: 60, nowMs: 10_500 }), false)
+    assert.equal(playMomoTalkChime({ volume: 60, nowMs: 10_500, force: true }), true)
+    assert.equal(playMomoTalkChime({ volume: 60, nowMs: 12_500 }), true)
+    assert.equal(created, 1)
+  } finally {
+    if (prevAudio === undefined) delete globalThis.AudioContext
+    else globalThis.AudioContext = prevAudio
+    resetSoundCooldownForTest()
+  }
+})
+
+test('normalizeConfig and normalizeCharacters validate SCHALE Terminal presets, greeting, and watermarkDataUrl', async () => {
+  const validPng = 'data:image/png;base64,iVBORw0KGgo='
+  const validJpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='
+  const validWebp = 'data:image/webp;base64,UklGRh4AAABXRUJQ'
+  const nearLimitPrefix = 'data:image/webp;base64,'
+  const exactLimitWatermark = `${nearLimitPrefix}${'A'.repeat(120_000 - nearLimitPrefix.length)}`
+  const oversizedWatermark = `${nearLimitPrefix}${'A'.repeat(120_001 - nearLimitPrefix.length)}`
+
+  const cfgValid = normalizeConfig({
+    academyAccent: 'millennium',
+    watermarkEnabled: true,
+    surfaceStyle: 'momotalk-classic',
+  })
+  assert.equal(cfgValid.academyAccent, 'millennium')
+  assert.equal(cfgValid.watermarkEnabled, true)
+  assert.equal(Object.hasOwn(cfgValid, 'surfaceStyle'), false)
+
+  for (const academy of ['schale', 'millennium', 'trinity', 'abydos', 'gehenna']) {
+    assert.equal(normalizeConfig({ academyAccent: academy }).academyAccent, academy)
+  }
+
+  const cfgInvalid = normalizeConfig(
+    {
+      academyAccent: 'hyakkiyako',
+      watermarkEnabled: 'yes',
+    },
+    { ...DEFAULT_CONFIG, academyAccent: 'trinity', watermarkEnabled: false },
+  )
+  assert.equal(cfgInvalid.academyAccent, 'trinity')
+  assert.equal(cfgInvalid.watermarkEnabled, false)
+
+  const longGreeting = `  ${'早'.repeat(75)}  `
+  const chars = normalizeCharacters({
+    'ws:valid': {
+      displayName: 'Arona',
+      greeting: '  老师，今天先审哪个 PR？  ',
+      watermarkDataUrl: `  ${validPng}  `,
+    },
+    'ws:jpeg': { watermarkDataUrl: validJpeg },
+    'ws:webp': { watermarkDataUrl: validWebp },
+    'ws:max': { greeting: longGreeting, watermarkDataUrl: exactLimitWatermark },
+    'ws:empty': { greeting: '   ', watermarkDataUrl: '' },
+    'ws:svg': { watermarkDataUrl: 'data:image/svg+xml;base64,PHN2Zz4=' },
+    'ws:js': { watermarkDataUrl: 'javascript:alert(1)' },
+    'ws:gif': { watermarkDataUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///w==' },
+    'ws:big': { watermarkDataUrl: oversizedWatermark },
+  })
+
+  assert.equal(chars['ws:valid'].greeting, '老师，今天先审哪个 PR？')
+  assert.equal(chars['ws:valid'].watermarkDataUrl, validPng)
+  assert.equal(chars['ws:jpeg'].watermarkDataUrl, validJpeg)
+  assert.equal(chars['ws:webp'].watermarkDataUrl, validWebp)
+  assert.equal(chars['ws:max'].greeting.length, 60)
+  assert.equal(chars['ws:max'].watermarkDataUrl, exactLimitWatermark)
+  assert.equal(chars['ws:empty'].greeting, undefined)
+  assert.equal(chars['ws:empty'].watermarkDataUrl, undefined)
+  assert.equal(chars['ws:svg'].watermarkDataUrl, undefined)
+  assert.equal(chars['ws:js'].watermarkDataUrl, undefined)
+  assert.equal(chars['ws:gif'].watermarkDataUrl, undefined)
+  assert.equal(chars['ws:big'].watermarkDataUrl, undefined)
+
+  const prevFetch = globalThis.fetch
+  const prevStorage = globalThis.localStorage
+  const storageMap = new Map()
+  globalThis.localStorage = {
+    getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+    setItem: (k, v) => {
+      storageMap.set(k, String(v))
+    },
+    removeItem: (k) => {
+      storageMap.delete(k)
+    },
+  }
+  globalThis.fetch = async (_url, init) => {
+    const { workspaceKey, profile } = JSON.parse(String(init.body))
+    const saved = { workspaceKey, ...profile }
+    if (!saved.greeting) delete saved.greeting
+    if (!saved.watermarkDataUrl) delete saved.watermarkDataUrl
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true, characters: { [workspaceKey]: saved } }),
+    }
+  }
+
+  const store = createMomoTalkStore()
+  try {
+    await store.upsertCharacter('workspace:schale', {
+      displayName: 'Arona',
+      greeting: '  老师，任务已就绪  ',
+      watermarkDataUrl: validWebp,
+    })
+    assert.equal(store.getSnapshot().characters['workspace:schale'].greeting, '老师，任务已就绪')
+    assert.equal(store.getSnapshot().characters['workspace:schale'].watermarkDataUrl, validWebp)
+
+    await store.upsertCharacter('workspace:schale', {
+      displayName: 'Arona',
+      greeting: '',
+      watermarkDataUrl: '',
+    })
+    assert.equal(store.getSnapshot().characters['workspace:schale'].greeting, undefined)
+    assert.equal(store.getSnapshot().characters['workspace:schale'].watermarkDataUrl, undefined)
+  } finally {
+    store.dispose()
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevStorage
+  }
+})
+
+test('skin-guard stamps data-mt-academy, data-mt-watermark, strips stale data-mt-surface, and clears data-mt-running on disable and dispose', () => {
+  const prevDocument = globalThis.document
+  const prevWindow = globalThis.window
+
+  const html = createMockElement()
+  const body = createMockElement()
+  body.setAttribute('data-mt-surface', 'momotalk-classic')
+  globalThis.document = { documentElement: html, body }
+  globalThis.window = {}
+
+  try {
+    const guard = createSkinGuard()
+
+    const applied = guard.apply({
+      ...DEFAULT_CONFIG,
+      enabled: true,
+      academyAccent: 'abydos',
+      watermarkEnabled: true,
+    })
+    assert.equal(applied.status, 'active')
+    assert.equal(body.hasAttribute('data-mt-surface'), false, 'stale data-mt-surface must be stripped')
+    assert.equal(body.getAttribute('data-mt-academy'), 'abydos')
+    assert.equal(body.getAttribute('data-mt-watermark'), 'true')
+    assert.equal(body.hasAttribute('data-mt-running'), false, 'skin-guard must not stamp data-mt-running')
+
+    // Simulate dom-bridge stamping data-mt-running, then disable skin
+    body.setAttribute('data-mt-running', 'true')
+    const disabled = guard.apply({ ...DEFAULT_CONFIG, enabled: false })
+    assert.equal(disabled.status, 'disabled')
+    assert.equal(body.hasAttribute('data-mt-surface'), false)
+    assert.equal(body.hasAttribute('data-mt-academy'), false)
+    assert.equal(body.hasAttribute('data-mt-watermark'), false)
+    assert.equal(body.hasAttribute('data-mt-running'), false)
+
+    // Re-claim with defaults, simulate running state, then dispose
+    guard.claim({
+      ...DEFAULT_CONFIG,
+      enabled: true,
+      academyAccent: 'gehenna',
+      watermarkEnabled: false,
+    })
+    assert.equal(body.hasAttribute('data-mt-surface'), false)
+    assert.equal(body.getAttribute('data-mt-academy'), 'gehenna')
+    assert.equal(body.getAttribute('data-mt-watermark'), 'false')
+
+    body.setAttribute('data-mt-running', 'true')
+    guard.dispose()
+    assert.equal(body.hasAttribute('data-mt-surface'), false)
+    assert.equal(body.hasAttribute('data-mt-academy'), false)
+    assert.equal(body.hasAttribute('data-mt-watermark'), false)
+    assert.equal(body.hasAttribute('data-mt-running'), false)
+  } finally {
+    globalThis.document = prevDocument
+    globalThis.window = prevWindow
+  }
+})
+
+test('hero-greeting: resolveHeroDisplayLine prioritizes custom workspace greeting and wraps around cleanly', () => {
+  const fixedDate = new Date(2026, 11, 20, 9, 15)
+
+  for (const period of ['morning', 'afternoon', 'evening', 'late-night']) {
+    const spec = getHeroPeriodSpec(period)
+    const customText = '老师，今天先审哪个 PR？'
+
+    // Custom greeting always lands first at index 0
+    const first = resolveHeroDisplayLine(period, undefined, `  ${customText}  `, fixedDate)
+    assert.equal(first.index, 0)
+    assert.equal(first.total, spec.lines.length + 1)
+    assert.equal(first.isCustom, true)
+    assert.equal(first.line.headline, spec.lines[0].headline)
+    assert.equal(first.line.subtitle, customText)
+    assert.equal(first.line.tag, '专属问候')
+
+    // Cycling indices 1..N visits every built-in line in order
+    for (let i = 0; i < spec.lines.length; i += 1) {
+      const step = resolveHeroDisplayLine(period, i + 1, customText, fixedDate)
+      assert.equal(step.index, i + 1)
+      assert.equal(step.isCustom, false)
+      assert.deepEqual(step.line, spec.lines[i])
+    }
+
+    // Wrap-around past end returns to custom greeting at index 0
+    const wrapped = resolveHeroDisplayLine(period, spec.lines.length + 1, customText, fixedDate)
+    assert.equal(wrapped.index, 0)
+    assert.equal(wrapped.isCustom, true)
+    assert.equal(wrapped.line.subtitle, customText)
+
+    // Negative wrap returns to last built-in line
+    const prev = resolveHeroDisplayLine(period, -1, customText, fixedDate)
+    assert.equal(prev.index, spec.lines.length)
+    assert.equal(prev.isCustom, false)
+    assert.deepEqual(prev.line, spec.lines[spec.lines.length - 1])
+
+    // Empty / whitespace custom greeting falls back to built-in period ring
+    const builtInDefault = pickHeroGreeting(period, undefined, fixedDate)
+    const emptyResult = resolveHeroDisplayLine(period, undefined, '   ', fixedDate)
+    assert.equal(emptyResult.isCustom, false)
+    assert.equal(emptyResult.total, spec.lines.length)
+    assert.equal(emptyResult.index, builtInDefault.index)
+    assert.deepEqual(emptyResult.line, builtInDefault.line)
+  }
+})
+
+test('watermark: resolveWatermarkSource enforces priority (watermarkDataUrl > custom avatar > null) and never returns geometric SVG', () => {
+  const enabledCfg = { enabled: true, watermarkEnabled: true }
+  const customWatermark = 'data:image/webp;base64,UklGRh4AAABXRUJQ'
+  const customAvatarDataUrl = 'data:image/png;base64,iVBORw0KGgo='
+  const avatarFileUrl = '/dsh-momotalk-ui/api/avatars/file?name=arona.webp'
+  const geometricSvg = generateAvatarDataUri('workspace:demo', 'Arona')
+
+  // Disabled config or missing profile -> null
+  assert.equal(
+    resolveWatermarkSource(
+      { enabled: false, watermarkEnabled: true },
+      { workspaceKey: 'ws:1', watermarkDataUrl: customWatermark },
+      { primary: customAvatarDataUrl },
+    ),
+    null,
+  )
+  assert.equal(
+    resolveWatermarkSource(
+      { enabled: true, watermarkEnabled: false },
+      { workspaceKey: 'ws:1', watermarkDataUrl: customWatermark },
+      { primary: customAvatarDataUrl },
+    ),
+    null,
+  )
+  assert.equal(resolveWatermarkSource(enabledCfg, undefined, { primary: avatarFileUrl }), null)
+
+  // Priority 1: watermarkDataUrl overrides custom avatar
+  assert.deepEqual(
+    resolveWatermarkSource(
+      enabledCfg,
+      {
+        workspaceKey: 'ws:1',
+        watermarkDataUrl: `  ${customWatermark}  `,
+        avatarDataUrl: customAvatarDataUrl,
+        avatarFile: 'arona.webp',
+      },
+      { primary: customAvatarDataUrl, fallback: geometricSvg },
+    ),
+    {
+      primary: customWatermark,
+      fallback: null,
+      mode: 'custom-watermark',
+    },
+  )
+
+  // Priority 2a: avatarDataUrl fallback when watermarkDataUrl is absent
+  assert.deepEqual(
+    resolveWatermarkSource(
+      enabledCfg,
+      { workspaceKey: 'ws:2', avatarDataUrl: customAvatarDataUrl },
+      { primary: customAvatarDataUrl, fallback: geometricSvg },
+    ),
+    {
+      primary: customAvatarDataUrl,
+      fallback: null,
+      mode: 'avatar-fallback',
+    },
+  )
+
+  // Priority 2b: avatarFile fallback when watermarkDataUrl is absent
+  assert.deepEqual(
+    resolveWatermarkSource(
+      enabledCfg,
+      { workspaceKey: 'ws:3', avatarFile: 'arona.webp' },
+      { primary: avatarFileUrl, fallback: geometricSvg },
+    ),
+    {
+      primary: avatarFileUrl,
+      fallback: null,
+      mode: 'avatar-fallback',
+    },
+  )
+
+  // Priority 3: profile without watermark or custom avatar NEVER uses geometric SVG
+  assert.equal(
+    resolveWatermarkSource(
+      enabledCfg,
+      { workspaceKey: 'ws:4', displayName: 'Arona' },
+      { primary: geometricSvg, fallback: geometricSvg },
+    ),
+    null,
+  )
+
+  // Defensive guard: never emit SVG even if passed as resolved primary or watermark
+  assert.equal(
+    resolveWatermarkSource(
+      enabledCfg,
+      { workspaceKey: 'ws:5', avatarFile: 'arona.webp' },
+      { primary: geometricSvg, fallback: geometricSvg },
+    ),
+    null,
+  )
+  assert.equal(
+    resolveWatermarkSource(
+      enabledCfg,
+      { workspaceKey: 'ws:6', watermarkDataUrl: geometricSvg },
+      { primary: geometricSvg, fallback: geometricSvg },
+    ),
+    null,
+  )
+})
+
+test('60fps CSS redline guards: zero backdrop-filter in chat/sidebar, layout containment preserved, composer containers free of compositing hazards', () => {
+  const cleanChatCss = stripCssComments(chatCss)
+  assert.equal(
+    /(?:-webkit-)?backdrop-filter\b/i.test(cleanChatCss),
+    false,
+    'chatCss MUST NOT contain backdrop-filter or -webkit-backdrop-filter anywhere',
+  )
+  assert.ok(
+    /\[data-chat-flow\]\s*>\s*\*\s*\{[^}]*contain:\s*layout\s+style\b/i.test(cleanChatCss),
+    'chatCss MUST preserve contain: layout style on [data-chat-flow] > *',
+  )
+
+  const cleanSidebarCss = stripCssComments(sidebarCss)
+  assert.equal(
+    /(?:-webkit-)?backdrop-filter\b/i.test(cleanSidebarCss),
+    false,
+    'sidebarCss MUST NOT use backdrop-filter on scrollable workspace lists',
+  )
+
+  const composerRules = collectStyleRules(stripCssComments(composerHeroCss))
+  for (const rule of composerRules) {
+    for (const sel of rule.selectors) {
+      const subject = sel.trim().split(/[\s>+~]+/).pop() ?? ''
+      if (
+        subject.includes('[data-composer-seat]') ||
+        subject.includes('[data-composer-card]')
+      ) {
+        assert.equal(
+          /(?:^|[;\s])(?:transform|filter|-webkit-backdrop-filter|backdrop-filter|will-change)\s*:/i.test(
+            rule.body,
+          ),
+          false,
+          `Forbidden transform/filter/backdrop-filter/will-change on composer container (${sel}): ${rule.body}`,
+        )
+        assert.equal(
+          /(?:^|[;\s])overflow(?:-[xy])?\s*:\s*hidden\b/i.test(rule.body),
+          false,
+          `Forbidden overflow: hidden on composer container (${sel}): ${rule.body}`,
+        )
+      }
+    }
+  }
+})
+
+test('Unified MomoTalk x SCHALE Terminal CSS presets and mt-running-beam reduced-motion guard', () => {
+  const cleanAllCss = stripCssComments(buildMomoTalkCss())
+  assert.equal(
+    cleanAllCss.includes('data-mt-surface='),
+    false,
+    'Unified theme must not gate styles behind data-mt-surface',
+  )
+  assert.ok(cleanAllCss.toUpperCase().includes('#EBF1F8'), 'Expected unified Daylight Shittim Chest canvas #EBF1F8')
+  assert.ok(cleanAllCss.toUpperCase().includes('#0D1420'), 'Expected unified Schale Night canvas #0D1420')
+  for (const academy of ['schale', 'millennium', 'trinity', 'abydos', 'gehenna']) {
+    assert.ok(
+      cleanAllCss.includes(`data-mt-academy="${academy}"`),
+      `Expected data-mt-academy="${academy}" token preset in buildMomoTalkCss()`,
+    )
+  }
+
+  const cleanMotionCss = stripCssComments(motionCss)
+  assert.ok(
+    /@keyframes\s+mt-running-beam\b/.test(cleanMotionCss),
+    'Expected @keyframes mt-running-beam in motionCss',
+  )
+
+  const reducedMotionBlocks = extractMediaBlocks(
+    cleanMotionCss,
+    /prefers-reduced-motion\s*:\s*reduce/i,
+  )
+  assert.ok(reducedMotionBlocks.length > 0, 'Expected @media (prefers-reduced-motion: reduce) block')
+  const reducedMotionRules = reducedMotionBlocks.flatMap((block) => collectStyleRules(block))
+  const hasRunningBeamGuard = reducedMotionRules.some(
+    (rule) =>
+      rule.selectors.some((sel) => sel.includes('.mt-running-beam-bar')) &&
+      /\banimation\s*:\s*none\b/i.test(rule.body),
+  )
+  assert.ok(
+    hasRunningBeamGuard,
+    'Expected .mt-running-beam-bar animation: none guard inside @media (prefers-reduced-motion: reduce)',
+  )
 })

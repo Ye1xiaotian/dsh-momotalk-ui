@@ -34,6 +34,11 @@ export interface MomoTalkRuntimeStore {
     accentOverride?: string,
     patternOverride?: number,
   ): string
+  resolveAvatarUrl(
+    workspaceKey: string,
+    profile?: WorkspaceCharacterProfile,
+    displayName?: string,
+  ): { primary: string; fallback: string }
   getDefaultDisplayName(workspaceKey: string): string
   getDefaultAccent(workspaceKey: string): string
   getDefaultPatternIndex(workspaceKey: string): number

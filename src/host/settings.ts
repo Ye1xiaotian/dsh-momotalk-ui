@@ -10,6 +10,7 @@ interface SchemaFactoryLike {
   object(dict: Record<string, SchemaLike>): SchemaLike
   boolean(): SchemaLike & { default(value: boolean): SchemaLike }
   union(values: readonly unknown[]): SchemaLike & { default(value: unknown): SchemaLike }
+  number?: () => SchemaLike & { default(value: number): SchemaLike }
 }
 
 async function resolveSchemaFactory(): Promise<SchemaFactoryLike | null> {
@@ -59,6 +60,18 @@ export const Config =
         userBubble: volatileField(SchemaFactory.union(['sky', 'coral']).default(DEFAULT_CONFIG.userBubble)),
         showBio: volatileField(SchemaFactory.boolean().default(DEFAULT_CONFIG.showBio)),
         showClubTag: volatileField(SchemaFactory.boolean().default(DEFAULT_CONFIG.showClubTag)),
+        autoRandomAvatar: volatileField(SchemaFactory.boolean().default(DEFAULT_CONFIG.autoRandomAvatar)),
+        soundEnabled: volatileField(SchemaFactory.boolean().default(DEFAULT_CONFIG.soundEnabled)),
+        soundMode: volatileField(SchemaFactory.union(['all', 'background']).default(DEFAULT_CONFIG.soundMode)),
+        ...(typeof SchemaFactory.number === 'function'
+          ? { soundVolume: volatileField(SchemaFactory.number().default(DEFAULT_CONFIG.soundVolume)) }
+          : {}),
+        academyAccent: volatileField(
+          SchemaFactory.union(['schale', 'millennium', 'trinity', 'abydos', 'gehenna']).default(
+            DEFAULT_CONFIG.academyAccent,
+          ),
+        ),
+        watermarkEnabled: volatileField(SchemaFactory.boolean().default(DEFAULT_CONFIG.watermarkEnabled)),
       })
 
 export function registerSettings(ctx: HostContextLike): void {

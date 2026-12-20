@@ -2,15 +2,21 @@ import { MOMOTALK_DSH_MARK_SVG } from '../../shared/brand-svg.ts'
 import type { ClientContextLike } from '../../shared/client-contract.ts'
 import { QUIET_ATTR } from '../../shared/types.ts'
 import { cleanupChatGrouping, groupChatMessages } from './chat-grouper.ts'
+import { cleanupHeroGreeting, decorateHeroGreeting } from './hero-greeting.ts'
 import { createMorseLoader } from './morse-loader.ts'
+import { disposeMomoTalkAudio, installAudioUnlock } from './sound.ts'
 import type { MomoTalkStoreController } from './store.ts'
+import { cleanupWatermark, decorateWatermark } from './watermark.ts'
 import { cleanupWorkspaceDecorations, decorateWorkspaces } from './workspace-decorator.ts'
 
 const PART_ATTR = 'data-mt-part'
 const SUBPAGE_ATTR = 'data-mt-subpage'
 const NO_HEADER_ATTR = 'data-mt-no-header'
 const HAS_TABS_ATTR = 'data-mt-has-tabs'
+const RUNNING_ATTR = 'data-mt-running'
 const BRAND_LOCKUP_CLASS = 'mt-brand-lockup'
+const RUNNING_BEAM_TRACK_CLASS = 'mt-running-beam-track'
+const RUNNING_BEAM_BAR_CLASS = 'mt-running-beam-bar'
 
 const SCROLL_ACTIVE_MS = 100
 const SCROLL_SETTLE_MS = 120
@@ -26,6 +32,8 @@ const OBSERVED_ATTRIBUTES = [
   'data-state',
   'data-chat-flow-kind',
   'data-chat-group-part',
+  'data-chat-running',
+  'data-holding',
   'data-turn-process-hidden',
   'data-conversation-session',
   'data-rightbar-collapsed',
@@ -167,6 +175,7 @@ function resolveHeaderTitleRow(conversationHeader: Element | null): Element | nu
   if (corner?.parentElement) return corner.parentElement
   for (const child of Array.from(conversationHeader.children)) {
     if (child.tagName !== 'DIV') continue
+    if (child.hasAttribute(QUIET_ATTR)) continue
     if (child.hasAttribute('data-conversation-header-leading')) continue
     if (child.querySelector('[data-conversation-tabs]') !== null) continue
     return child
@@ -296,6 +305,80 @@ function stampLandmarks(): void {
   }
 }
 
+function isVisibleRunningIndicator(el: Element): boolean {
+  if (el.hasAttribute('data-holding') || el.hasAttribute('hidden')) return false
+  const prev = el.previousElementSibling
+  if (prev && prev.getAttribute('data-chat-flow-kind') === 'turn-tail') {
+    return false
+  }
+  return true
+}
+
+function detectActiveConversationRunning(): boolean {
+  const candidates = document.querySelectorAll(
+    '[data-slot="main.conversation"] [data-chat-running]:not([data-holding])',
+  )
+  for (const el of candidates) {
+    if (isVisibleRunningIndicator(el)) {
+      return true
+    }
+  }
+  return false
+}
+
+export function syncRunningState(): void {
+  if (typeof document === 'undefined' || !document.body) return
+
+  const running = detectActiveConversationRunning()
+  const nextAttr = running ? 'true' : 'false'
+  if (document.body.getAttribute(RUNNING_ATTR) !== nextAttr) {
+    document.body.setAttribute(RUNNING_ATTR, nextAttr)
+  }
+
+  const conversationHeader = document.querySelector(`[${PART_ATTR}="conversation-header"]`)
+  const existingTracks = document.querySelectorAll<HTMLElement>(
+    `.${RUNNING_BEAM_TRACK_CLASS}[${QUIET_ATTR}]`,
+  )
+
+  if (!conversationHeader) {
+    for (const node of existingTracks) node.remove()
+    return
+  }
+
+  let track = conversationHeader.querySelector<HTMLElement>(
+    `:scope > .${RUNNING_BEAM_TRACK_CLASS}[${QUIET_ATTR}]`,
+  )
+  for (const node of existingTracks) {
+    if (node !== track) node.remove()
+  }
+
+  if (!track) {
+    track = document.createElement('div')
+    track.className = RUNNING_BEAM_TRACK_CLASS
+    track.setAttribute(QUIET_ATTR, 'true')
+    track.setAttribute('aria-hidden', 'true')
+
+    const bar = document.createElement('span')
+    bar.className = RUNNING_BEAM_BAR_CLASS
+    track.appendChild(bar)
+    conversationHeader.appendChild(track)
+  } else if (!track.querySelector(`:scope > .${RUNNING_BEAM_BAR_CLASS}`)) {
+    const bar = document.createElement('span')
+    bar.className = RUNNING_BEAM_BAR_CLASS
+    track.appendChild(bar)
+  }
+}
+
+function cleanupRunningState(): void {
+  if (typeof document === 'undefined') return
+  if (document.body?.hasAttribute(RUNNING_ATTR)) {
+    document.body.removeAttribute(RUNNING_ATTR)
+  }
+  for (const track of document.querySelectorAll(`.${RUNNING_BEAM_TRACK_CLASS}[${QUIET_ATTR}]`)) {
+    track.remove()
+  }
+}
+
 function cleanupLandmarks(): void {
   if (typeof document === 'undefined') return
   const titled = document.querySelectorAll('[data-mt-rail-title]')
@@ -346,9 +429,10 @@ function touchesChatNodes(nodes: readonly Node[]): boolean {
     if (
       node.hasAttribute('data-chat-flow') ||
       node.hasAttribute('data-chat-flow-kind') ||
+      node.hasAttribute('data-chat-running') ||
       node.hasAttribute('data-step-process') ||
       node.hasAttribute('data-message-bubble') ||
-      node.querySelector('[data-chat-flow], [data-chat-flow-kind], [data-step-process]') !== null
+      node.querySelector('[data-chat-flow], [data-chat-flow-kind], [data-chat-running], [data-step-process]') !== null
     ) {
       return true
     }
@@ -459,7 +543,13 @@ function classifyMutation(record: MutationRecord, flags: DirtyFlags): void {
   }
 
   if (targetEl.closest('[data-slot="main.conversation"]') !== null) {
-    if (attr === 'hidden' || attr === 'aria-expanded') {
+    if (
+      attr === 'hidden' ||
+      attr === 'aria-expanded' ||
+      attr === 'data-holding' ||
+      attr === 'data-chat-running' ||
+      attr === 'data-chat-flow-kind'
+    ) {
       flags.chat = true
     }
     if (targetEl.closest('[data-slot="conversation.header"], [data-composer-seat], [data-composer-card]') !== null) {
@@ -486,10 +576,12 @@ export function createDomBridge(
   let disposed = false
   let rafId: number | null = null
   let settleTimer: ReturnType<typeof setTimeout> | null = null
+  let heroClockTimer: ReturnType<typeof setInterval> | null = null
   let lastScrollAt = 0
   let lastChatPassAt = 0
   let observer: MutationObserver | null = null
   let unsubscribeStore: (() => void) | null = null
+  let disposeAudioUnlock: (() => void) | null = null
   const reportedErrors = new Set<string>()
   const morseLoader = createMorseLoader()
   const dirty: DirtyFlags = {
@@ -526,14 +618,37 @@ export function createDomBridge(
     }
   }
 
+  const clearHeroClockTimer = (): void => {
+    if (heroClockTimer !== null) {
+      clearInterval(heroClockTimer)
+      heroClockTimer = null
+    }
+  }
+
+  const ensureHeroClockTimer = (): void => {
+    if (heroClockTimer !== null || disposed) return
+    heroClockTimer = setInterval(() => {
+      if (disposed) return
+      const snapshot = store.getSnapshot()
+      if (!snapshot.config.enabled || snapshot.peerSkinStatus.status !== 'active') return
+      if (document.querySelector('[data-mt-part="hero-shell"]') !== null) {
+        runBoundary('hero-greeting-tick', () => decorateHeroGreeting(store))
+      }
+    }, 30_000)
+  }
+
   const teardownDom = (): void => {
     if (rafId !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(rafId)
       rafId = null
     }
     clearSettleTimer()
+    clearHeroClockTimer()
     lastChatPassAt = 0
     runBoundary('morse-loader-off', () => morseLoader.sync(false, false))
+    runBoundary('cleanup-running-state', cleanupRunningState)
+    runBoundary('cleanup-watermark', cleanupWatermark)
+    runBoundary('cleanup-hero-greeting', cleanupHeroGreeting)
     runBoundary('cleanup-landmarks', cleanupLandmarks)
     runBoundary('cleanup-workspaces', cleanupWorkspaceDecorations)
     runBoundary('cleanup-chat-grouper', cleanupChatGrouping)
@@ -570,14 +685,24 @@ export function createDomBridge(
       runBoundary('morse-loader', () => morseLoader.sync(true, snapshot.loading || domLoading))
     }
 
+    let refreshedHeroContext = false
+    let shouldSyncRunning = false
     if (dirty.landmarks && !isScrolling) {
       dirty.landmarks = false
+      refreshedHeroContext = true
+      shouldSyncRunning = true
       runBoundary('dom-bridge', stampLandmarks)
     }
 
     if (dirty.sidebar && !isScrolling) {
       dirty.sidebar = false
+      refreshedHeroContext = true
       runBoundary('workspace-decorator', () => decorateWorkspaces(store))
+    }
+
+    if (refreshedHeroContext) {
+      runBoundary('hero-greeting', () => decorateHeroGreeting(store))
+      runBoundary('watermark', () => decorateWatermark(store))
     }
 
     if (dirty.chat) {
@@ -585,8 +710,13 @@ export function createDomBridge(
       if (!throttleChat) {
         dirty.chat = false
         lastChatPassAt = now
+        shouldSyncRunning = true
         runBoundary('chat-grouper', () => groupChatMessages(store))
       }
+    }
+
+    if (shouldSyncRunning) {
+      runBoundary('running-state', syncRunningState)
     }
 
     if (isScrolling && (dirty.landmarks || dirty.sidebar || dirty.chat)) {
@@ -626,11 +756,13 @@ export function createDomBridge(
         lastScrollAt = 0
         lastChatPassAt = 0
         clearSettleTimer()
+        ensureHeroClockTimer()
         markAllDirty()
         schedulePass()
       }
     })
 
+    disposeAudioUnlock = installAudioUnlock()
     document.addEventListener('scroll', onDocumentScroll, { capture: true, passive: true })
 
     if (typeof MutationObserver !== 'undefined' && document.body) {
@@ -660,6 +792,8 @@ export function createDomBridge(
       })
     }
 
+    ensureHeroClockTimer()
+
     markAllDirty()
     runPass()
   }
@@ -668,6 +802,9 @@ export function createDomBridge(
     if (disposed) return
     disposed = true
     document.removeEventListener('scroll', onDocumentScroll, true)
+    disposeAudioUnlock?.()
+    disposeAudioUnlock = null
+    disposeMomoTalkAudio()
     observer?.disconnect()
     observer = null
     unsubscribeStore?.()

@@ -22,16 +22,21 @@ import {
 
 let tempHome = ''
 let prevDshHome
+let prevNoOpen
 
 beforeEach(() => {
   prevDshHome = process.env.DSH_HOME
+  prevNoOpen = process.env.DSH_MOMOTALK_NO_OPEN
   tempHome = mkdtempSync(join(tmpdir(), 'dsh-momotalk-host-test-'))
   process.env.DSH_HOME = tempHome
+  process.env.DSH_MOMOTALK_NO_OPEN = '1'
 })
 
 afterEach(() => {
   if (prevDshHome === undefined) delete process.env.DSH_HOME
   else process.env.DSH_HOME = prevDshHome
+  if (prevNoOpen === undefined) delete process.env.DSH_MOMOTALK_NO_OPEN
+  else process.env.DSH_MOMOTALK_NO_OPEN = prevNoOpen
   if (tempHome) {
     rmSync(tempHome, { recursive: true, force: true })
     tempHome = ''
@@ -368,6 +373,8 @@ describe('host routes, settings, and plugin apply', () => {
     assert.deepEqual(settingsConfig, { auto: false })
     if (Config !== undefined) {
       assert.equal(Config.dict?.themeMode?.meta?.volatile, true)
+      assert.equal(Config.dict?.academyAccent?.meta?.volatile, true)
+      assert.equal(Config.dict?.watermarkEnabled?.meta?.volatile, true)
     }
 
     const stateRoute = routes.get(`/${API_BASE}/state`)
@@ -375,7 +382,10 @@ describe('host routes, settings, and plugin apply', () => {
     const charactersRoute = routes.get(`/${API_BASE}/characters`)
     const avatarsRoute = routes.get(`/${API_BASE}/avatars`)
     const avatarFileRoute = routes.get(`/${API_BASE}/avatars/file`)
-    assert.ok(stateRoute && configRoute && charactersRoute && avatarsRoute && avatarFileRoute)
+    const avatarsOpenDirRoute = routes.get(`/${API_BASE}/avatars/open-dir`)
+    assert.ok(
+      stateRoute && configRoute && charactersRoute && avatarsRoute && avatarFileRoute && avatarsOpenDirRoute,
+    )
 
     // 1. GET state
     {
@@ -419,14 +429,14 @@ describe('host routes, settings, and plugin apply', () => {
       assert.equal(res.json().ok, false)
     }
 
-    // 4. PUT config oversized body (> 96 KiB) -> 413
+    // 4. PUT config oversized body (> 256 KiB) -> 413
     {
       const res = createMockResponse()
       configRoute.handler(
         createMockRequest({
           method: 'PUT',
           url: `/${API_BASE}/config`,
-          body: 'x'.repeat(96 * 1024 + 10),
+          body: 'x'.repeat(256 * 1024 + 10),
         }),
         res,
       )
@@ -561,11 +571,42 @@ describe('host routes, settings, and plugin apply', () => {
       avatarsRoute.handler(createMockRequest({ method: 'POST', url: `/${API_BASE}/avatars` }), resPost)
       await resPost.waitFinish()
       assert.equal(resPost.status, 405)
+
+      const resOpenOk = createMockResponse()
+      avatarsOpenDirRoute.handler(
+        createMockRequest({ method: 'POST', url: `/${API_BASE}/avatars/open-dir` }),
+        resOpenOk,
+      )
+      await resOpenOk.waitFinish()
+      assert.equal(resOpenOk.status, 200)
+      assert.equal(resOpenOk.json().ok, true)
+      assert.equal(resOpenOk.json().dir, avatarsDir)
+      assert.equal(resOpenOk.json().opened, false)
+
+      const resOpenGet = createMockResponse()
+      avatarsOpenDirRoute.handler(
+        createMockRequest({ method: 'GET', url: `/${API_BASE}/avatars/open-dir` }),
+        resOpenGet,
+      )
+      await resOpenGet.waitFinish()
+      assert.equal(resOpenGet.status, 405)
+
+      const resOpenRemote = createMockResponse()
+      avatarsOpenDirRoute.handler(
+        createMockRequest({
+          method: 'POST',
+          url: `/${API_BASE}/avatars/open-dir`,
+          remoteAddress: '10.0.0.5',
+        }),
+        resOpenRemote,
+      )
+      await resOpenRemote.waitFinish()
+      assert.equal(resOpenRemote.status, 403)
     }
 
     // 10. Clean teardown via disposers
     for (const cleanup of cleanups) cleanup()
-    assert.equal(disposedCount, 5)
+    assert.equal(disposedCount, 6)
     assert.equal(routes.size, 0)
   })
 
@@ -582,7 +623,7 @@ describe('host routes, settings, and plugin apply', () => {
         },
       },
     )
-    assert.equal(registered.length, 5)
+    assert.equal(registered.length, 6)
     assert.equal(typeof dispose, 'function')
     dispose()
     assert.equal(registered.length, 0)
@@ -654,5 +695,340 @@ describe('host boot splash injection', () => {
       if (typeof cleanup === 'function') cleanup()
     }
     assert.equal(listeners.has('webserver/index-inject'), false)
+  })
+})
+
+describe('host sound & auto-random avatar config and avatarFile validation', () => {
+  it('validates soundEnabled, soundMode, soundVolume, autoRandomAvatar and avatarFile safety', () => {
+    const updated = writeConfig({
+      autoRandomAvatar: false,
+      soundEnabled: false,
+      soundMode: 'background',
+      soundVolume: 85,
+    })
+    assert.equal(updated.autoRandomAvatar, false)
+    assert.equal(updated.soundEnabled, false)
+    assert.equal(updated.soundMode, 'background')
+    assert.equal(updated.soundVolume, 85)
+    assert.equal(readState().config.soundVolume, 85)
+
+    assert.throws(() => writeConfig({ autoRandomAvatar: 'yes' }), ValidationError)
+    assert.throws(() => writeConfig({ soundEnabled: 1 }), ValidationError)
+    assert.throws(() => writeConfig({ soundMode: 'mute' }), ValidationError)
+    assert.throws(() => writeConfig({ soundVolume: -1 }), ValidationError)
+    assert.throws(() => writeConfig({ soundVolume: 101 }), ValidationError)
+    assert.throws(() => writeConfig({ soundVolume: 50.5 }), ValidationError)
+
+    const chars = upsertCharacter('ws:pool', { displayName: 'Shiroko', avatarFile: 'shiroko.png' })
+    assert.equal(chars['ws:pool'].avatarFile, 'shiroko.png')
+    assert.equal(readState().characters['ws:pool'].avatarFile, 'shiroko.png')
+
+    const cleared = upsertCharacter('ws:pool', { displayName: 'Shiroko', avatarFile: '' })
+    assert.equal(Object.hasOwn(cleared['ws:pool'], 'avatarFile'), false)
+
+    assert.throws(() => upsertCharacter('ws:pool', { avatarFile: '../state.json' }), ValidationError)
+    assert.throws(() => upsertCharacter('ws:pool', { avatarFile: 'sub/a.png' }), ValidationError)
+    assert.throws(() => upsertCharacter('ws:pool', { avatarFile: 'evil.svg' }), ValidationError)
+  })
+})
+
+describe('SCHALE Terminal contract: academyAccent, watermarkEnabled, greeting, watermarkDataUrl', () => {
+  it('defaults, persists, rejects invalid values, and preserves backward compatibility with legacy state.json', () => {
+    assert.equal(DEFAULT_CONFIG.academyAccent, 'schale')
+    assert.equal(DEFAULT_CONFIG.watermarkEnabled, false)
+    assert.deepEqual(readState().config, DEFAULT_CONFIG)
+
+    // Backward compatibility: older state.json missing new fields or carrying retired surfaceStyle loads cleanly.
+    const root = resolveStorageRoot()
+    writeConfig({ themeMode: 'schale-night' })
+    const legacyConfig = {
+      enabled: true,
+      themeMode: 'schale-night',
+      railMode: 'compact',
+      assistantBubble: 'clean-card',
+      userBubble: 'coral',
+      showBio: false,
+      showClubTag: true,
+      autoRandomAvatar: false,
+      soundEnabled: false,
+      soundMode: 'background',
+      soundVolume: 42,
+      surfaceStyle: 'momotalk-classic',
+    }
+    writeFileSync(join(root, 'state.json'), JSON.stringify({ config: legacyConfig, characters: {} }), 'utf8')
+    const hydratedLegacy = readState().config
+    assert.equal(hydratedLegacy.themeMode, 'schale-night')
+    assert.equal(hydratedLegacy.railMode, 'compact')
+    assert.equal(hydratedLegacy.soundVolume, 42)
+    assert.equal(hydratedLegacy.academyAccent, 'schale')
+    assert.equal(hydratedLegacy.watermarkEnabled, false)
+    assert.equal(Object.hasOwn(hydratedLegacy, 'surfaceStyle'), false)
+
+    // Corrupted/invalid values on disk gracefully fall back to defaults.
+    writeFileSync(
+      join(root, 'state.json'),
+      JSON.stringify({
+        config: {
+          ...legacyConfig,
+          academyAccent: 'unknown-academy',
+          watermarkEnabled: 'yes',
+        },
+        characters: {},
+      }),
+      'utf8',
+    )
+    const hydratedFallback = readState().config
+    assert.equal(hydratedFallback.academyAccent, 'schale')
+    assert.equal(hydratedFallback.watermarkEnabled, false)
+
+    // All valid enum & boolean values persist cleanly.
+    for (const academyAccent of ['schale', 'millennium', 'trinity', 'abydos', 'gehenna']) {
+      const updated = writeConfig({ academyAccent })
+      assert.equal(updated.academyAccent, academyAccent)
+      assert.equal(readState().config.academyAccent, academyAccent)
+    }
+    assert.equal(writeConfig({ watermarkEnabled: true }).watermarkEnabled, true)
+    assert.equal(readState().config.watermarkEnabled, true)
+    assert.equal(writeConfig({ watermarkEnabled: false }).watermarkEnabled, false)
+    assert.equal(readState().config.watermarkEnabled, false)
+
+    // Invalid enum / type values throw ValidationError with statusCode 400.
+    const expect400 = (fn) => {
+      assert.throws(fn, (err) => err instanceof ValidationError && err.statusCode === 400)
+    }
+    expect400(() => writeConfig({ academyAccent: 'valkyrie' }))
+    expect400(() => writeConfig({ academyAccent: null }))
+    expect400(() => writeConfig({ watermarkEnabled: 'true' }))
+    expect400(() => writeConfig({ watermarkEnabled: 1 }))
+  })
+
+  it('sanitizes, caps, persists, clears, and validates character greeting', () => {
+    const longGreeting = 'G'.repeat(85)
+    const saved = upsertCharacter('ws:greeting', {
+      displayName: 'Arona',
+      greeting: `  <img src=x>${longGreeting}\u0007\n\u001b  `,
+    })['ws:greeting']
+    assert.ok(saved.greeting)
+    assert.equal(saved.greeting.includes('<'), false)
+    assert.equal(saved.greeting.includes('>'), false)
+    assert.equal(saved.greeting.includes('\u0007'), false)
+    assert.equal(saved.greeting.includes('\n'), false)
+    assert.equal(saved.greeting.includes('\u001b'), false)
+    assert.equal(saved.greeting.length, 60)
+    assert.equal(readState().characters['ws:greeting'].greeting, saved.greeting)
+
+    const exactGreeting = upsertCharacter('ws:greeting', {
+      displayName: 'Arona',
+      greeting: '  おはよう、先生！今日もよろしくお願いします。  ',
+    })['ws:greeting']
+    assert.equal(exactGreeting.greeting, 'おはよう、先生！今日もよろしくお願いします。')
+
+    // Empty string clears / omits greeting.
+    const clearedEmpty = upsertCharacter('ws:greeting', { displayName: 'Arona', greeting: '' })['ws:greeting']
+    assert.equal(Object.hasOwn(clearedEmpty, 'greeting'), false)
+    assert.equal(readState().characters['ws:greeting'].greeting, undefined)
+
+    // Whitespace / stripped-only string also clears / omits greeting.
+    upsertCharacter('ws:greeting', { displayName: 'Arona', greeting: 'Welcome back, Sensei!' })
+    const clearedStripped = upsertCharacter('ws:greeting', {
+      displayName: 'Arona',
+      greeting: '   <>\u0000\u001f   ',
+    })['ws:greeting']
+    assert.equal(Object.hasOwn(clearedStripped, 'greeting'), false)
+
+    // Omitting greeting clears it.
+    upsertCharacter('ws:greeting', { displayName: 'Arona', greeting: 'Ready for duty.' })
+    const clearedOmitted = upsertCharacter('ws:greeting', { displayName: 'Arona' })['ws:greeting']
+    assert.equal(Object.hasOwn(clearedOmitted, 'greeting'), false)
+
+    // Non-string greeting throws ValidationError 400.
+    assert.throws(
+      () => upsertCharacter('ws:greeting', { greeting: 42 }),
+      (err) => err instanceof ValidationError && err.statusCode === 400,
+    )
+    assert.throws(
+      () => upsertCharacter('ws:greeting', { greeting: { text: 'hi' } }),
+      (err) => err instanceof ValidationError && err.statusCode === 400,
+    )
+  })
+
+  it('validates, persists, caps at 120_000, rejects SVG/bad formats, and clears watermarkDataUrl', () => {
+    const pngUrl =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+    const webpUrl = 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='
+    const jpegUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP=='
+
+    // Valid PNG, WebP, and JPEG data URLs persist cleanly (trimmed).
+    const withPng = upsertCharacter('ws:wm', { displayName: 'Yuuka', watermarkDataUrl: `  ${pngUrl}  ` })
+    assert.equal(withPng['ws:wm'].watermarkDataUrl, pngUrl)
+    assert.equal(readState().characters['ws:wm'].watermarkDataUrl, pngUrl)
+
+    const withWebp = upsertCharacter('ws:wm', { displayName: 'Yuuka', watermarkDataUrl: webpUrl })
+    assert.equal(withWebp['ws:wm'].watermarkDataUrl, webpUrl)
+
+    const withJpeg = upsertCharacter('ws:wm', { displayName: 'Yuuka', watermarkDataUrl: jpegUrl })
+    assert.equal(withJpeg['ws:wm'].watermarkDataUrl, jpegUrl)
+
+    // Empty string and whitespace-only clear/omit watermarkDataUrl.
+    const clearedEmpty = upsertCharacter('ws:wm', { displayName: 'Yuuka', watermarkDataUrl: '' })
+    assert.equal(Object.hasOwn(clearedEmpty['ws:wm'], 'watermarkDataUrl'), false)
+    assert.equal(readState().characters['ws:wm'].watermarkDataUrl, undefined)
+
+    upsertCharacter('ws:wm', { displayName: 'Yuuka', watermarkDataUrl: pngUrl })
+    const clearedWhitespace = upsertCharacter('ws:wm', { displayName: 'Yuuka', watermarkDataUrl: '   ' })
+    assert.equal(Object.hasOwn(clearedWhitespace['ws:wm'], 'watermarkDataUrl'), false)
+
+    // Omitting watermarkDataUrl clears it.
+    upsertCharacter('ws:wm', { displayName: 'Yuuka', watermarkDataUrl: pngUrl })
+    const clearedOmitted = upsertCharacter('ws:wm', { displayName: 'Yuuka' })
+    assert.equal(Object.hasOwn(clearedOmitted['ws:wm'], 'watermarkDataUrl'), false)
+
+    // Exact 120,000-char limit succeeds; 120,001 throws ValidationError 400.
+    const prefix = 'data:image/png;base64,'
+    const exactMax = prefix + 'A'.repeat(120_000 - prefix.length)
+    assert.equal(exactMax.length, 120_000)
+    assert.equal(upsertCharacter('ws:wm', { watermarkDataUrl: exactMax })['ws:wm'].watermarkDataUrl, exactMax)
+    assert.equal(readState().characters['ws:wm'].watermarkDataUrl, exactMax)
+
+    const overMax = prefix + 'A'.repeat(120_001 - prefix.length)
+    assert.equal(overMax.length, 120_001)
+    const expect400 = (fn) => {
+      assert.throws(fn, (err) => err instanceof ValidationError && err.statusCode === 400)
+    }
+    expect400(() => upsertCharacter('ws:wm', { watermarkDataUrl: overMax }))
+
+    // Reject SVG, unsupported MIME, non-base64, JS URIs, and non-strings.
+    expect400(() => upsertCharacter('ws:wm', { watermarkDataUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' }))
+    expect400(() => upsertCharacter('ws:wm', { watermarkDataUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }))
+    expect400(() => upsertCharacter('ws:wm', { watermarkDataUrl: 'data:image/png;utf8,notbase64' }))
+    expect400(() => upsertCharacter('ws:wm', { watermarkDataUrl: 'javascript:alert(1)' }))
+    expect400(() => upsertCharacter('ws:wm', { watermarkDataUrl: 12345 }))
+    expect400(() => upsertCharacter('ws:wm', { watermarkDataUrl: { url: pngUrl } }))
+  })
+
+  it('routes accept combined avatarDataUrl (32 KB) + watermarkDataUrl (120 KB) and enforce 400/413 limits', async () => {
+    const routes = new Map()
+    const dispose = registerRoutes(
+      {},
+      {
+        webServer: {
+          register(route) {
+            routes.set(route.path, route)
+            return () => routes.delete(route.path)
+          },
+        },
+      },
+    )
+
+    try {
+      const configRoute = routes.get(`/${API_BASE}/config`)
+      const charactersRoute = routes.get(`/${API_BASE}/characters`)
+
+      // PUT /config with new fields succeeds
+      {
+        const res = createMockResponse()
+        configRoute.handler(
+          createMockRequest({
+            method: 'PUT',
+            url: `/${API_BASE}/config`,
+            body: {
+              surfaceStyle: 'momotalk-classic',
+              academyAccent: 'millennium',
+              watermarkEnabled: true,
+            },
+          }),
+          res,
+        )
+        await res.waitFinish()
+        assert.equal(res.status, 200)
+        assert.equal(Object.hasOwn(res.json().config, 'surfaceStyle'), false)
+        assert.equal(res.json().config.academyAccent, 'millennium')
+        assert.equal(res.json().config.watermarkEnabled, true)
+      }
+
+      // PUT /config with invalid academyAccent returns 400
+      {
+        const res = createMockResponse()
+        configRoute.handler(
+          createMockRequest({
+            method: 'PUT',
+            url: `/${API_BASE}/config`,
+            body: { academyAccent: 'red-winter' },
+          }),
+          res,
+        )
+        await res.waitFinish()
+        assert.equal(res.status, 400)
+        assert.equal(res.json().ok, false)
+      }
+
+      // PUT /characters with max avatarDataUrl (32,000) + max watermarkDataUrl (120,000) + greeting succeeds (200)
+      const prefix = 'data:image/png;base64,'
+      const maxAvatar = prefix + 'A'.repeat(32_000 - prefix.length)
+      const maxWatermark = prefix + 'B'.repeat(120_000 - prefix.length)
+      {
+        const res = createMockResponse()
+        charactersRoute.handler(
+          createMockRequest({
+            method: 'PUT',
+            url: `/${API_BASE}/characters`,
+            body: {
+              workspaceKey: 'ws:schale-combo',
+              profile: {
+                displayName: 'Arona',
+                greeting: '  <b>Welcome, Sensei!</b>  ',
+                avatarDataUrl: maxAvatar,
+                watermarkDataUrl: maxWatermark,
+              },
+            },
+          }),
+          res,
+        )
+        await res.waitFinish()
+        assert.equal(res.status, 200)
+        const saved = res.json().characters['ws:schale-combo']
+        assert.equal(saved.greeting, 'bWelcome, Sensei!/b')
+        assert.equal(saved.avatarDataUrl.length, 32_000)
+        assert.equal(saved.watermarkDataUrl.length, 120_000)
+      }
+
+      // PUT /characters with SVG watermarkDataUrl returns 400
+      {
+        const res = createMockResponse()
+        charactersRoute.handler(
+          createMockRequest({
+            method: 'PUT',
+            url: `/${API_BASE}/characters`,
+            body: {
+              workspaceKey: 'ws:schale-bad-wm',
+              profile: {
+                watermarkDataUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=',
+              },
+            },
+          }),
+          res,
+        )
+        await res.waitFinish()
+        assert.equal(res.status, 400)
+        assert.equal(res.json().ok, false)
+      }
+
+      // PUT /characters > 256 KiB returns 413
+      {
+        const res = createMockResponse()
+        charactersRoute.handler(
+          createMockRequest({
+            method: 'PUT',
+            url: `/${API_BASE}/characters`,
+            body: 'y'.repeat(256 * 1024 + 1),
+          }),
+          res,
+        )
+        await res.waitFinish()
+        assert.equal(res.status, 413)
+      }
+    } finally {
+      dispose?.()
+    }
   })
 })

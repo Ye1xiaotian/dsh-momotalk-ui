@@ -105,6 +105,7 @@ function resolveAssistantBubbleHost(node: HTMLElement): HTMLElement | null {
 function ensureStudentHeader(
   el: HTMLElement,
   avatarUri: string,
+  avatarFallback: string,
   displayName: string,
   clubTag: string,
 ): void {
@@ -125,6 +126,14 @@ function ensureStudentHeader(
     avatarEl.setAttribute('aria-hidden', 'true')
     avatarEl.width = 42
     avatarEl.height = 42
+    avatarEl.addEventListener('error', () => {
+      if (avatarEl.dataset.mtFallbackApplied === 'true') return
+      const fb = avatarEl.dataset.mtFallbackSrc
+      if (fb) {
+        avatarEl.dataset.mtFallbackApplied = 'true'
+        avatarEl.setAttribute('src', fb)
+      }
+    })
 
     const labelRow = document.createElement('div')
     labelRow.className = 'mt-student-identity'
@@ -144,8 +153,15 @@ function ensureStudentHeader(
     clubEl = header.querySelector<HTMLSpanElement>('.mt-student-club')!
   }
 
-  if (avatarEl && avatarEl.getAttribute('src') !== avatarUri) {
-    avatarEl.setAttribute('src', avatarUri)
+  if (avatarEl) {
+    avatarEl.dataset.mtFallbackSrc = avatarFallback
+    if (avatarEl.dataset.mtExpectedSrc !== avatarUri) {
+      avatarEl.dataset.mtExpectedSrc = avatarUri
+      avatarEl.dataset.mtFallbackApplied = 'false'
+      if (avatarEl.getAttribute('src') !== avatarUri) {
+        avatarEl.setAttribute('src', avatarUri)
+      }
+    }
   }
   if (nameEl && nameEl.textContent !== displayName) {
     nameEl.textContent = displayName
@@ -321,14 +337,7 @@ export function groupChatMessages(store: MomoTalkStoreController): void {
   const displayName =
     profile?.displayName?.trim() || known?.label || store.getDefaultDisplayName(personaKey)
   const clubTag = snapshot.config.showClubTag ? profile?.clubTag?.trim() ?? '' : ''
-  const avatarUri =
-    profile?.avatarDataUrl ||
-    store.getAvatarDataUri(
-      personaKey,
-      displayName,
-      profile?.accentColor,
-      profile?.patternIndex,
-    )
+  const resolvedAvatar = store.resolveAvatarUrl(personaKey, profile, displayName)
 
   // 3. Stamp assistant/student response bursts and headers
   for (const run of runs) {
@@ -352,7 +361,7 @@ export function groupChatMessages(store: MomoTalkStoreController): void {
       }
 
       if (pos === 'solo' || pos === 'first') {
-        ensureStudentHeader(node, avatarUri, displayName, clubTag)
+        ensureStudentHeader(node, resolvedAvatar.primary, resolvedAvatar.fallback, displayName, clubTag)
       } else {
         removeStudentHeader(node)
       }

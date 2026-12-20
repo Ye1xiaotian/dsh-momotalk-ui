@@ -8,6 +8,8 @@ export type ThemeMode = 'auto' | 'daylight' | 'schale-night'
 export type RailMode = 'rail' | 'compact'
 export type AssistantBubbleMode = 'classic-slate' | 'clean-card'
 export type UserBubbleColor = 'sky' | 'coral'
+export type NotificationSoundMode = 'all' | 'background'
+export type AcademyAccent = 'schale' | 'millennium' | 'trinity' | 'abydos' | 'gehenna'
 
 export const CONFIG_SCHEMA_VERSION = 2
 
@@ -19,6 +21,12 @@ export interface MomoTalkConfig {
   userBubble: UserBubbleColor
   showBio: boolean
   showClubTag: boolean
+  autoRandomAvatar: boolean
+  soundEnabled: boolean
+  soundMode: NotificationSoundMode
+  soundVolume: number
+  academyAccent: AcademyAccent
+  watermarkEnabled: boolean
 }
 
 export const DEFAULT_CONFIG: MomoTalkConfig = {
@@ -29,6 +37,12 @@ export const DEFAULT_CONFIG: MomoTalkConfig = {
   userBubble: 'sky',
   showBio: true,
   showClubTag: true,
+  autoRandomAvatar: true,
+  soundEnabled: true,
+  soundMode: 'all',
+  soundVolume: 60,
+  academyAccent: 'schale',
+  watermarkEnabled: false,
 }
 
 export interface WorkspaceCharacterProfile {
@@ -36,9 +50,12 @@ export interface WorkspaceCharacterProfile {
   displayName?: string
   clubTag?: string
   bio?: string
+  greeting?: string
   accentColor?: string
   patternIndex?: number
   avatarDataUrl?: string
+  avatarFile?: string
+  watermarkDataUrl?: string
 }
 
 export type CharacterStoreMap = Record<string, WorkspaceCharacterProfile>

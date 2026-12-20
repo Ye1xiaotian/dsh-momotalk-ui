@@ -8,11 +8,13 @@ import {
 } from '../../shared/types.ts'
 import {
   deleteCharacter,
+  fetchLocalAvatars,
   fetchState,
   normalizeConfig,
   putCharacter,
   putConfig,
   readCachedState,
+  resolveApiUrl,
   writeCachedState,
 } from './api.ts'
 import {
@@ -21,13 +23,17 @@ import {
   getDefaultDisplayName,
   getDefaultPatternIndex,
 } from './avatar-gen.ts'
+import { pickRandomUnusedAvatar } from './avatar-pool.ts'
 import { createSkinGuard } from './skin-guard.ts'
 import { createStyleMount } from './style-mount.ts'
+
+const AVATAR_LIB_CACHE_TTL_MS = 15_000
 
 export interface MomoTalkStoreController extends MomoTalkRuntimeStore {
   hydrate(): Promise<void>
   setKnownWorkspaces(workspaces: readonly KnownWorkspaceInfo[]): void
   setActiveWorkspaceKey(workspaceKey: string | null): void
+  ensureAutoRandomAvatars(workspaceKeys: readonly string[]): void
   dispose(): void
 }
 
@@ -79,8 +85,13 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
   }
 
   let disposed = false
+  let hydrated = false
   let configMutationSeq = 0
   let characterMutationSeq = 0
+  let avatarLibraryCache: { fetchedAt: number; items: Array<{ fileName: string }> } | null = null
+  let avatarLibraryInFlight: Promise<Array<{ fileName: string }>> | null = null
+  const manuallyResetKeys = new Set<string>()
+  const autoAssignAttempted = new Set<string>()
 
   const emit = (): void => {
     for (const listener of Array.from(listeners)) {
@@ -193,16 +204,26 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
     const key = workspaceKey.trim()
     if (!key) return
     const seq = ++characterMutationSeq
+    manuallyResetKeys.delete(key)
 
     const nextEntry: WorkspaceCharacterProfile = {
       workspaceKey: key,
       ...(profile.displayName !== undefined ? { displayName: profile.displayName } : {}),
       ...(profile.clubTag !== undefined ? { clubTag: profile.clubTag } : {}),
       ...(profile.bio !== undefined ? { bio: profile.bio } : {}),
+      ...(typeof profile.greeting === 'string' && profile.greeting.trim().length > 0
+        ? { greeting: profile.greeting.trim() }
+        : {}),
       ...(profile.accentColor !== undefined ? { accentColor: profile.accentColor } : {}),
       ...(profile.patternIndex !== undefined ? { patternIndex: profile.patternIndex } : {}),
       ...(typeof profile.avatarDataUrl === 'string' && profile.avatarDataUrl.trim().length > 0
         ? { avatarDataUrl: profile.avatarDataUrl.trim() }
+        : {}),
+      ...(typeof profile.avatarFile === 'string' && profile.avatarFile.trim().length > 0
+        ? { avatarFile: profile.avatarFile.trim() }
+        : {}),
+      ...(typeof profile.watermarkDataUrl === 'string' && profile.watermarkDataUrl.trim().length > 0
+        ? { watermarkDataUrl: profile.watermarkDataUrl.trim() }
         : {}),
     }
 
@@ -239,6 +260,7 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
     const key = workspaceKey.trim()
     if (!key) return
     const seq = ++characterMutationSeq
+    manuallyResetKeys.add(key)
 
     const nextCharacters = { ...snapshot.characters }
     delete nextCharacters[key]
@@ -269,6 +291,9 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
   const openCharacterEditor = (workspaceKey: string | null): void => {
     if (disposed) return
     const nextKey = workspaceKey === null ? null : workspaceKey.trim() || null
+    if (nextKey !== null) {
+      avatarLibraryCache = null
+    }
     if (snapshot.editingWorkspaceKey === nextKey) return
     commit({ ...snapshot, editingWorkspaceKey: nextKey })
   }
@@ -291,6 +316,53 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
     })
   }
 
+  const getCachedLocalAvatarItems = async (): Promise<Array<{ fileName: string }>> => {
+    const now = Date.now()
+    if (avatarLibraryCache && now - avatarLibraryCache.fetchedAt < AVATAR_LIB_CACHE_TTL_MS) {
+      return avatarLibraryCache.items
+    }
+    if (avatarLibraryInFlight) return avatarLibraryInFlight
+    avatarLibraryInFlight = fetchLocalAvatars()
+      .then((res) => {
+        const items = res.items.map((item) => ({ fileName: item.fileName }))
+        avatarLibraryCache = { fetchedAt: Date.now(), items }
+        return items
+      })
+      .catch(() => [])
+      .finally(() => {
+        avatarLibraryInFlight = null
+      })
+    return avatarLibraryInFlight
+  }
+
+  const ensureAutoRandomAvatars = (workspaceKeys: readonly string[]): void => {
+    if (disposed || !hydrated || !snapshot.config.enabled || !snapshot.config.autoRandomAvatar) return
+    const pendingKeys = workspaceKeys.filter(
+      (key) =>
+        key &&
+        !snapshot.characters[key] &&
+        !manuallyResetKeys.has(key) &&
+        !autoAssignAttempted.has(key),
+    )
+    if (pendingKeys.length === 0) return
+    for (const key of pendingKeys) {
+      autoAssignAttempted.add(key)
+    }
+
+    void getCachedLocalAvatarItems().then((items) => {
+      if (disposed || !snapshot.config.enabled || !snapshot.config.autoRandomAvatar) return
+      if (items.length === 0) return
+      const workingCharacters = { ...snapshot.characters }
+      for (const key of pendingKeys) {
+        if (snapshot.characters[key] || manuallyResetKeys.has(key)) continue
+        const picked = pickRandomUnusedAvatar(items, workingCharacters)
+        if (!picked) continue
+        workingCharacters[key] = { workspaceKey: key, avatarFile: picked }
+        void upsertCharacter(key, { avatarFile: picked })
+      }
+    })
+  }
+
   const hydrate = async (): Promise<void> => {
     if (disposed) return
     const startConfigSeq = configMutationSeq
@@ -302,6 +374,7 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
       const nextCharacters =
         characterMutationSeq > startCharacterSeq ? snapshot.characters : remote.characters
       const nextPeer = syncSkinAndStyles(nextConfig)
+      hydrated = true
       writeCachedState({ config: nextConfig, characters: nextCharacters })
       commit({
         ...snapshot,
@@ -315,6 +388,7 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
       if (disposed) return
       // Host API may not be mounted yet; keep cached/default state cleanly.
       const nextPeer = syncSkinAndStyles(snapshot.config)
+      hydrated = true
       const message = err instanceof Error ? err.message : String(err)
       options.logger?.warn?.('[dsh-momotalk-ui] state hydration fell back to cache:', message)
       commit({
@@ -323,6 +397,31 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
         loading: false,
       })
     }
+  }
+
+  const resolveAvatarUrl = (
+    workspaceKey: string,
+    profile?: WorkspaceCharacterProfile,
+    displayName?: string,
+  ): { primary: string; fallback: string } => {
+    const resolvedProfile = profile ?? snapshot.characters[workspaceKey]
+    const fallback = generateAvatarDataUri(
+      workspaceKey,
+      displayName ?? resolvedProfile?.displayName,
+      resolvedProfile?.accentColor,
+      resolvedProfile?.patternIndex,
+    )
+    if (resolvedProfile?.avatarDataUrl) {
+      return { primary: resolvedProfile.avatarDataUrl, fallback }
+    }
+    const avatarFile = resolvedProfile?.avatarFile?.trim()
+    if (avatarFile) {
+      return {
+        primary: resolveApiUrl(`avatars/file?name=${encodeURIComponent(avatarFile)}`),
+        fallback,
+      }
+    }
+    return { primary: fallback, fallback }
   }
 
   const dispose = (): void => {
@@ -343,12 +442,14 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
     resetCharacter,
     openCharacterEditor,
     getAvatarDataUri: generateAvatarDataUri,
+    resolveAvatarUrl,
     getDefaultDisplayName,
     getDefaultAccent,
     getDefaultPatternIndex,
     hydrate,
     setKnownWorkspaces,
     setActiveWorkspaceKey,
+    ensureAutoRandomAvatars,
     dispose,
   }
 }

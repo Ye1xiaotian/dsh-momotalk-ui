@@ -1,4 +1,5 @@
 import { QUIET_ATTR, type KnownWorkspaceInfo } from '../../shared/types.ts'
+import { playMomoTalkChime } from './sound.ts'
 import type { MomoTalkStoreController } from './store.ts'
 
 const DECORATOR_CLASS = 'mt-ws-decorator'
@@ -92,6 +93,7 @@ function ensureDecoratorElement(
   clubTag: string,
   bio: string,
   avatarUri: string,
+  avatarFallback: string,
   onEdit: (key: string) => void,
 ): void {
   let decorator = row.querySelector<HTMLElement>(`:scope > .${DECORATOR_CLASS}[${QUIET_ATTR}]`)
@@ -108,6 +110,27 @@ function ensureDecoratorElement(
 
     const avatarWrap = document.createElement('span')
     avatarWrap.className = 'mt-ws-avatar-wrap'
+    avatarWrap.title = '点击更换头像 / 编辑角色'
+    avatarWrap.setAttribute('role', 'button')
+    avatarWrap.tabIndex = 0
+
+    const stopOnlyWrap = (event: Event) => {
+      event.stopPropagation()
+    }
+    const openFromAvatar = (event: Event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      const currentKey = decorator?.dataset.mtWorkspaceKey
+      if (currentKey) onEdit(currentKey)
+    }
+    avatarWrap.addEventListener('pointerdown', stopOnlyWrap)
+    avatarWrap.addEventListener('mousedown', stopOnlyWrap)
+    avatarWrap.addEventListener('click', openFromAvatar)
+    avatarWrap.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        openFromAvatar(event)
+      }
+    })
 
     avatarEl = document.createElement('img')
     avatarEl.className = 'mt-ws-avatar'
@@ -116,6 +139,14 @@ function ensureDecoratorElement(
     avatarEl.setAttribute('aria-hidden', 'true')
     avatarEl.width = 32
     avatarEl.height = 32
+    avatarEl.addEventListener('error', () => {
+      if (avatarEl.dataset.mtFallbackApplied === 'true') return
+      const fb = avatarEl.dataset.mtFallbackSrc
+      if (fb) {
+        avatarEl.dataset.mtFallbackApplied = 'true'
+        avatarEl.setAttribute('src', fb)
+      }
+    })
 
     const statusDot = document.createElement('span')
     statusDot.className = 'mt-ws-status-dot'
@@ -181,8 +212,15 @@ function ensureDecoratorElement(
   if (decorator.dataset.mtWorkspaceKey !== workspaceKey) {
     decorator.dataset.mtWorkspaceKey = workspaceKey
   }
-  if (avatarEl && avatarEl.getAttribute('src') !== avatarUri) {
-    avatarEl.setAttribute('src', avatarUri)
+  if (avatarEl) {
+    avatarEl.dataset.mtFallbackSrc = avatarFallback
+    if (avatarEl.dataset.mtExpectedSrc !== avatarUri) {
+      avatarEl.dataset.mtExpectedSrc = avatarUri
+      avatarEl.dataset.mtFallbackApplied = 'false'
+      if (avatarEl.getAttribute('src') !== avatarUri) {
+        avatarEl.setAttribute('src', avatarUri)
+      }
+    }
   }
   if (nameEl && nameEl.textContent !== displayName) {
     nameEl.textContent = displayName
@@ -207,6 +245,7 @@ function ensureDecoratorElement(
 }
 
 let lastAnimatedWorkspaceKey: string | null = null
+let hasInitializedOngoing = false
 let prevOngoingKeys = new Set<string>()
 const unreadCompletedKeys = new Set<string>()
 const transientTimers = new Set<ReturnType<typeof setTimeout>>()
@@ -315,14 +354,7 @@ export function decorateWorkspaces(store: MomoTalkStoreController): void {
     const displayName = profile?.displayName?.trim() || label || store.getDefaultDisplayName(workspaceKey)
     const clubTag = snapshot.config.showClubTag ? profile?.clubTag?.trim() ?? '' : ''
     const bio = snapshot.config.showBio ? (profile?.bio?.trim() || pathHint || '') : ''
-    const avatarUri =
-      profile?.avatarDataUrl ||
-      store.getAvatarDataUri(
-        workspaceKey,
-        displayName,
-        profile?.accentColor,
-        profile?.patternIndex,
-      )
+    const resolvedAvatar = store.resolveAvatarUrl(workspaceKey, profile, displayName)
 
     ensureDecoratorElement(
       row,
@@ -330,9 +362,14 @@ export function decorateWorkspaces(store: MomoTalkStoreController): void {
       displayName,
       clubTag,
       bio,
-      avatarUri,
+      resolvedAvatar.primary,
+      resolvedAvatar.fallback,
       store.openCharacterEditor,
     )
+  }
+
+  if (seenMap.size > 0) {
+    store.ensureAutoRandomAvatars(Array.from(seenMap.keys()))
   }
 
   let nextKnown: KnownWorkspaceInfo[] = Array.from(seenMap.values())
@@ -368,10 +405,32 @@ export function decorateWorkspaces(store: MomoTalkStoreController): void {
     ongoingKeys.add(effectiveActiveKey)
   }
 
-  for (const prevKey of prevOngoingKeys) {
-    if (!ongoingKeys.has(prevKey) && prevKey !== effectiveActiveKey) {
-      unreadCompletedKeys.add(prevKey)
+  let shouldPlayChime = false
+  if (hasInitializedOngoing) {
+    for (const prevKey of prevOngoingKeys) {
+      if (!ongoingKeys.has(prevKey)) {
+        if (prevKey !== effectiveActiveKey) {
+          unreadCompletedKeys.add(prevKey)
+        }
+        if (
+          snapshot.config.soundMode === 'all' ||
+          prevKey !== effectiveActiveKey
+        ) {
+          shouldPlayChime = true
+        }
+      }
     }
+  } else {
+    hasInitializedOngoing = true
+  }
+  if (
+    shouldPlayChime &&
+    snapshot.config.enabled &&
+    snapshot.peerSkinStatus.status === 'active' &&
+    snapshot.config.soundEnabled &&
+    snapshot.config.soundVolume > 0
+  ) {
+    playMomoTalkChime({ volume: snapshot.config.soundVolume })
   }
   if (effectiveActiveKey) {
     unreadCompletedKeys.delete(effectiveActiveKey)
@@ -422,6 +481,7 @@ export function decorateWorkspaces(store: MomoTalkStoreController): void {
 
 export function cleanupWorkspaceDecorations(): void {
   lastAnimatedWorkspaceKey = null
+  hasInitializedOngoing = false
   prevOngoingKeys.clear()
   unreadCompletedKeys.clear()
   for (const timer of transientTimers) {

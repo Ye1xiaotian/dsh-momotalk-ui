@@ -3,17 +3,21 @@ export const sidebarCss = `
    SHARED SIDEBAR SHELL (BOTH RAIL & COMPACT MODES — ZERO FLOATING STICKER GAP)
    ========================================================================== */
 body[data-dsh-momotalk] [data-mt-part="sidebar-root"] {
-  background: var(--mt-list-bg);
+  background-color: var(--mt-list-bg);
+  background-image: var(--mt-list-dot-bg, none);
+  background-size: 16px 16px;
   color: var(--mt-text-primary);
   border-right: none !important;
   font-family: var(--mt-font-sans);
 }
 
-/* Remove DSH outer sidebar padding in BOTH rail & compact expanded states so the pink header is edge-to-edge */
+/* Remove DSH outer sidebar padding in BOTH rail & compact expanded states so the header is edge-to-edge */
 body[data-dsh-momotalk] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]) [data-mt-part="sidebar-root"] {
   position: relative;
   padding: 0 !important;
-  background: var(--mt-list-bg);
+  background-color: var(--mt-list-bg);
+  background-image: var(--mt-list-dot-bg, none);
+  background-size: 16px 16px;
 }
 
 /* Right divider starts strictly BELOW the pink header so no white vertical seam cuts across the top bar */
@@ -32,7 +36,7 @@ body[data-dsh-momotalk] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="
 /* ==========================================================================
    FULL-HEIGHT #4C5B70 LEFT RAIL + MOMOTALK CONTACT LIST ([data-mt-rail="rail"])
    ========================================================================== */
-/* Full-height #4C5B70 vertical rail backdrop from --mt-header-h pink header to bottom */
+/* Full-height #4C5B70 vertical rail backdrop from --mt-header-h header to bottom */
 body[data-dsh-momotalk][data-mt-rail="rail"] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]):not([data-sidebar-drawer="true"]) [data-mt-part="sidebar-root"]::before {
   content: "";
   position: absolute;
@@ -42,6 +46,7 @@ body[data-dsh-momotalk][data-mt-rail="rail"] [data-mt-part="app-frame"]:not([dat
   width: 56px;
   background: var(--mt-rail-bg);
   border-right: 1px solid var(--mt-rail-border);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.05);
   pointer-events: none;
   z-index: 1;
 }
@@ -109,11 +114,23 @@ body[data-dsh-momotalk][data-mt-rail="rail"] [data-mt-part="app-frame"]:not([dat
   background: transparent;
 }
 
+body[data-dsh-momotalk][data-mt-rail="rail"] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]):not([data-sidebar-drawer="true"]) [data-mt-part="panel-list"]::after {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 1px;
+  margin-top: 2px;
+  background: linear-gradient(90deg, transparent, var(--mt-rail-divider, rgba(255, 255, 255, 0.20)), transparent);
+  pointer-events: none;
+}
+
 body[data-dsh-momotalk][data-mt-rail="rail"] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]):not([data-sidebar-drawer="true"]) [data-mt-part="workspaces-region"] {
   grid-column: 2 !important;
   grid-row: 1 !important;
   min-width: 0;
   padding: 0 0 10px 0 !important;
+  background-image: var(--mt-list-dot-bg, none);
+  background-size: 16px 16px;
 }
 
 /* Uniform 40x40 Rail Icon Slots — resilient against varying DSH nav item wrappers */
@@ -225,6 +242,26 @@ body[data-dsh-momotalk][data-mt-rail="rail"] [data-mt-part="app-frame"]:not([dat
   border-radius: var(--mt-radius-md) !important;
 }
 
+/* SCHALE Terminal tactical rail indicator bar */
+body[data-dsh-momotalk][data-mt-rail="rail"] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]):not([data-sidebar-drawer="true"]) [data-mt-part="panel-list"] button[aria-current="page"],
+body[data-dsh-momotalk][data-mt-rail="rail"] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]):not([data-sidebar-drawer="true"]) [data-mt-part="panel-list"] a[aria-current="page"] {
+  box-shadow: inset 0 0 0 1px var(--mt-accent-border, rgba(255, 255, 255, 0.22)) !important;
+  border-radius: 8px !important;
+}
+
+body[data-dsh-momotalk][data-mt-rail="rail"] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]):not([data-sidebar-drawer="true"]) [data-mt-part="panel-list"] button[aria-current="page"]::before,
+body[data-dsh-momotalk][data-mt-rail="rail"] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]):not([data-sidebar-drawer="true"]) [data-mt-part="panel-list"] a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--mt-accent-primary, var(--mt-rail-accent));
+  pointer-events: none;
+}
+
 /* ==========================================================================
    NEW SESSION BUTTON & WORKSPACE SECTION HEADER
    ========================================================================== */
@@ -239,9 +276,9 @@ body[data-dsh-momotalk] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="
 }
 
 body[data-dsh-momotalk] [data-mt-part="sidebar-root"] [data-slot="sidebar.session.action"] > button:hover {
-  background: var(--mt-selected-bg);
-  border-color: var(--mt-selected-border);
-  color: var(--mt-coral-strong);
+  background: var(--mt-accent-soft, var(--mt-selected-bg));
+  border-color: var(--mt-accent-primary, var(--mt-selected-border));
+  color: var(--mt-accent-strong, var(--mt-coral-strong));
 }
 
 body[data-dsh-momotalk] [data-sidebar-workspace-header] {
@@ -263,8 +300,8 @@ body[data-dsh-momotalk] [data-sidebar-workspace-header] button {
 
 body[data-dsh-momotalk] [data-sidebar-workspace-header] button:hover,
 body[data-dsh-momotalk] [data-sidebar-workspace-header] button:focus-visible {
-  background: var(--mt-selected-bg);
-  color: var(--mt-coral-strong);
+  background: var(--mt-accent-soft, var(--mt-selected-bg));
+  color: var(--mt-accent-strong, var(--mt-coral-strong));
   border-radius: var(--mt-radius-sm);
 }
 
@@ -429,37 +466,67 @@ body[data-dsh-momotalk][data-mt-rail="compact"] [data-mt-part="app-frame"]:not([
   font-weight: 600 !important;
 }
 
+body[data-dsh-momotalk][data-mt-rail="compact"] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]) [data-mt-part="panel-list"] button[aria-current="page"],
+body[data-dsh-momotalk][data-mt-rail="compact"] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]) [data-mt-part="panel-list"] a[aria-current="page"] {
+  background: var(--mt-accent-soft, var(--mt-selected-bg)) !important;
+  border-color: var(--mt-accent-primary, var(--mt-selected-border)) !important;
+  color: var(--mt-accent-strong, var(--mt-coral-strong)) !important;
+}
+
 body[data-dsh-momotalk][data-mt-rail="compact"] [data-mt-part="app-frame"]:not([data-sidebar-collapsed="true"]) [data-mt-part="workspaces-region"] {
   padding: 0 0 10px 0 !important;
+  background-image: var(--mt-list-dot-bg, none);
+  background-size: 16px 16px;
 }
 
 /* ==========================================================================
-   AUTHENTIC MOMOTALK FLAT CONTACT ROWS ([data-row-key^="workspace:"])
-   Flat rows with crisp hairlines — no clunky floating white cards!
+   STUDENT CONTACT DOSSIER CARDS ([data-row-key^="workspace:"])
+   Modular floating cards with 3px left accent strip, top bevel, zero blur.
    ========================================================================== */
 body[data-dsh-momotalk] [data-row-key^="workspace:"] {
+  position: relative;
   min-height: 52px !important;
   height: auto !important;
-  padding: 8px 10px 8px 12px !important;
-  margin: 0 !important;
-  border-radius: 0 !important;
+  padding: 8px 10px 8px 11px !important;
+  margin: 6px 8px 0 !important;
+  border-radius: 8px !important;
   background: var(--mt-card-bg);
-  border: none !important;
-  border-bottom: 1px solid var(--mt-border) !important;
-  border-left: 3px solid transparent !important;
+  border: 1px solid var(--mt-border) !important;
+  border-left: 3px solid var(--mt-ws-idle-rail, transparent) !important;
   gap: 8px !important;
-  box-shadow: none !important;
-  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-left-color var(--mt-dur-fast) var(--mt-ease-standard);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 0 rgba(76, 91, 112, 0.08) !important;
+  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard);
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"] [data-row-key^="workspace:"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 rgba(4, 8, 16, 0.36) !important;
 }
 
 body[data-dsh-momotalk] [data-row-key^="workspace:"]:hover {
   background: var(--mt-row-hover);
+  border-color: var(--mt-border-strong) !important;
+  border-left-color: var(--mt-accent-border, var(--mt-border-strong)) !important;
 }
 
-body[data-dsh-momotalk] [data-row-key^="workspace:"][data-mt-active="true"],
 body[data-dsh-momotalk] [data-row-key^="workspace:"][aria-expanded="true"] {
-  background: var(--mt-selected-bg);
-  border-left: 3px solid var(--mt-coral) !important;
+  background: var(--mt-card-bg);
+  border-left: 3px solid var(--mt-accent-border, var(--mt-coral)) !important;
+}
+
+body[data-dsh-momotalk] [data-row-key^="workspace:"][data-mt-active="true"] {
+  z-index: 1;
+  background: var(--mt-ws-active-bg, var(--mt-selected-bg));
+  border-color: var(--mt-accent-border, var(--mt-selected-border)) !important;
+  border-left: 3px solid var(--mt-accent-primary, var(--mt-coral)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), var(--mt-ws-active-shadow, 0 2px 0 var(--mt-accent-cel)) !important;
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"] [data-row-key^="workspace:"][data-mt-active="true"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--mt-ws-active-shadow, 0 2px 0 rgba(4, 8, 16, 0.54)) !important;
+}
+
+body[data-dsh-momotalk] [data-row-key^="workspace:"][data-mt-active="true"] .mt-ws-avatar {
+  box-shadow: 0 0 0 2px var(--mt-accent-primary, var(--mt-coral));
 }
 
 /* Suppress native folder/chevron/title text only when .mt-ws-decorator is mounted */
@@ -481,6 +548,7 @@ body[data-dsh-momotalk] .mt-ws-avatar-wrap {
   height: 36px;
   flex: none;
   display: inline-flex;
+  cursor: pointer;
 }
 
 body[data-dsh-momotalk] .mt-ws-avatar {
@@ -545,20 +613,43 @@ body[data-dsh-momotalk] .mt-ws-name {
   white-space: nowrap;
 }
 
+/* Blue Archive -10deg Parallelogram Club Badge (pseudo-element skewed, text stays razor-sharp) */
 body[data-dsh-momotalk] .mt-ws-club {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  display: inline-block;
+  vertical-align: middle;
   flex: none;
   max-width: 96px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--mt-badge-bg);
-  border: 1px solid var(--mt-badge-border);
-  color: var(--mt-badge-text);
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  color: var(--mt-ws-club-text, var(--mt-badge-text));
   font-size: 10px;
-  font-weight: 600;
-  line-height: 15px;
+  font-weight: 700;
+  line-height: 16px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+body[data-dsh-momotalk] .mt-ws-club::before {
+  content: "";
+  position: absolute;
+  inset: 0 2px;
+  z-index: -1;
+  border-radius: 3px;
+  background: var(--mt-ws-club-bg, var(--mt-badge-bg));
+  border: 1px solid var(--mt-ws-club-border, var(--mt-badge-border));
+  transform: skewX(-10deg);
+  pointer-events: none;
+}
+
+body[data-dsh-momotalk] .mt-ws-club[hidden] {
+  display: none !important;
 }
 
 body[data-dsh-momotalk] .mt-ws-bio {
@@ -598,8 +689,8 @@ body[data-dsh-momotalk] [data-row-key^="workspace:"]:focus-within .mt-ws-edit-bt
 
 body[data-dsh-momotalk] .mt-ws-edit-btn:hover {
   background: var(--mt-card-bg);
-  border-color: var(--mt-selected-border);
-  color: var(--mt-coral-strong);
+  border-color: var(--mt-accent-border, var(--mt-selected-border));
+  color: var(--mt-accent-strong, var(--mt-coral-strong));
 }
 
 body[data-dsh-momotalk][data-mt-show-bio="false"] .mt-ws-bio {
@@ -618,16 +709,17 @@ body[data-dsh-momotalk] [data-row-key^="session:"] {
   min-height: 34px;
   padding-right: 10px;
   border-radius: 0;
-  background: var(--mt-list-bg);
+  background-color: transparent;
   color: var(--mt-text-secondary);
   border-bottom: 1px solid var(--dsw-alias-border-l1, var(--mt-border));
   transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard);
 }
 
 body[data-dsh-momotalk] [data-slot="sidebar.workspaces"] [data-mt-ws-container="true"] > [data-row-key^="session:"] {
-  margin-left: 0;
-  padding-left: 22px;
-  border-left: 3px solid var(--mt-thread-guide);
+  margin-left: 12px;
+  margin-right: 8px;
+  padding-left: 14px;
+  border-left: 2.5px solid var(--mt-thread-guide);
 }
 
 body[data-dsh-momotalk] [data-row-key^="session:"]:hover {
@@ -636,16 +728,16 @@ body[data-dsh-momotalk] [data-row-key^="session:"]:hover {
 }
 
 body[data-dsh-momotalk] [data-row-key^="session:"][aria-selected="true"] {
-  background-color: var(--mt-selected-bg);
+  background-color: var(--mt-accent-soft, var(--mt-selected-bg));
   color: var(--mt-text-primary);
   font-weight: 600;
 }
 
 body[data-dsh-momotalk] [data-slot="sidebar.workspaces"] [data-mt-ws-container="true"] > [data-row-key^="session:"][aria-selected="true"] {
-  border-left-color: var(--mt-coral);
+  border-left-color: var(--mt-accent-primary, var(--mt-coral));
 }
 
-/* Relative date pills (#DCE5EC border / #FB90A7 active highlight) */
+/* Relative date pills (#DCE5EC border / active highlight) */
 body[data-dsh-momotalk] [data-row-key^="session:"] > span:nth-child(3):not(:has(button)) > span:first-child {
   font-size: 10.5px;
   font-weight: 600;
@@ -658,21 +750,22 @@ body[data-dsh-momotalk] [data-row-key^="session:"] > span:nth-child(3):not(:has(
 }
 
 body[data-dsh-momotalk] [data-row-key^="session:"][aria-selected="true"] > span:nth-child(3):not(:has(button)) > span:first-child {
-  background: var(--mt-coral);
-  border-color: var(--mt-coral);
-  color: #FFFFFF;
+  background: var(--mt-accent-pill-bg, var(--mt-accent-primary, var(--mt-coral)));
+  border-color: var(--mt-accent-pill-bg, var(--mt-accent-primary, var(--mt-coral)));
+  color: var(--mt-accent-on-primary, #FFFFFF);
 }
 
 /* Compact overflow button ("展开其余 N 个会话") */
 body[data-dsh-momotalk] [data-row-key^="overflow:"] {
-  margin-left: 0;
-  width: 100%;
+  margin-left: 12px;
+  margin-right: 8px;
+  width: calc(100% - 20px);
   height: 28px;
-  padding: 0 12px 0 22px;
+  padding: 0 12px 0 14px;
   border-radius: 0;
-  border-left: 3px solid var(--mt-thread-guide);
+  border-left: 2.5px solid var(--mt-thread-guide);
   border-bottom: 1px solid var(--mt-border);
-  background: var(--mt-list-bg);
+  background-color: transparent;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--mt-text-tertiary);
@@ -680,7 +773,7 @@ body[data-dsh-momotalk] [data-row-key^="overflow:"] {
 }
 
 body[data-dsh-momotalk] [data-row-key^="overflow:"]:hover {
-  background: var(--mt-selected-bg);
-  color: var(--mt-coral-strong);
+  background: var(--mt-accent-soft, var(--mt-selected-bg));
+  color: var(--mt-accent-strong, var(--mt-coral-strong));
 }
 `;
