@@ -4,12 +4,15 @@ import {
   type AcademyAccent,
   type AssistantBubbleMode,
   type CharacterStoreMap,
+  type LocalAcademyLibraryItem,
+  type LocalAcademyLibraryResponse,
   type LocalAvatarLibraryItem,
   type LocalAvatarLibraryResponse,
   type MomoTalkConfig,
   type MomoTalkStateSnapshot,
   type NotificationSoundMode,
   type RailMode,
+  type SyncAcademiesResponse,
   type ThemeMode,
   type UserBubbleColor,
   type WorkspaceCharacterProfile,
@@ -116,6 +119,9 @@ export function normalizeCharacters(raw: unknown): CharacterStoreMap {
     if (typeof entry.avatarFile === 'string' && isValidAvatarFileName(entry.avatarFile)) {
       profile.avatarFile = entry.avatarFile.trim()
     }
+    if (typeof entry.academyIcon === 'string' && isValidAvatarFileName(entry.academyIcon)) {
+      profile.academyIcon = entry.academyIcon.trim()
+    }
     if (typeof entry.watermarkDataUrl === 'string') {
       const watermarkDataUrl = entry.watermarkDataUrl.trim()
       if (
@@ -139,7 +145,8 @@ export function resolveApiUrl(endpoint: string): string {
       : typeof window !== 'undefined' && window.location?.href
         ? window.location.href
         : 'http://localhost/'
-  return new URL(`${API_BASE}/${clean}`, baseUri).pathname
+  const resolved = new URL(`${API_BASE}/${clean}`, baseUri)
+  return `${resolved.pathname}${resolved.search}`
 }
 
 export function readCachedState(): MomoTalkStateSnapshot | null {
@@ -282,5 +289,81 @@ export async function openLocalAvatarsDir(): Promise<{ dir: string; opened: bool
   return {
     dir: typeof data.dir === 'string' ? data.dir : '',
     opened: Boolean(data.opened),
+  }
+}
+
+export function resolveLocalAcademyFileUrl(fileName: string): string {
+  return resolveApiUrl(`academies/file?name=${encodeURIComponent(fileName)}`)
+}
+
+function parseAcademyLibraryItems(rawItems: unknown): LocalAcademyLibraryItem[] {
+  const items: LocalAcademyLibraryItem[] = []
+  if (Array.isArray(rawItems)) {
+    for (const raw of rawItems) {
+      if (!isRecord(raw) || typeof raw.fileName !== 'string' || !raw.fileName.trim()) continue
+      const fileName = raw.fileName.trim()
+      const label = typeof raw.label === 'string' && raw.label.trim() ? raw.label.trim() : fileName
+      const bytes = typeof raw.bytes === 'number' && Number.isFinite(raw.bytes) ? raw.bytes : 0
+      items.push({
+        fileName,
+        label,
+        bytes,
+        url: resolveLocalAcademyFileUrl(fileName),
+      })
+    }
+  }
+  return items
+}
+
+export async function fetchLocalAcademies(): Promise<LocalAcademyLibraryResponse> {
+  const data = await requestJson<{ ok: true; dir?: unknown; items?: unknown }>('academies', {
+    method: 'GET',
+  })
+  return {
+    dir: typeof data.dir === 'string' ? data.dir : '',
+    items: parseAcademyLibraryItems(data.items),
+  }
+}
+
+export async function openLocalAcademiesDir(): Promise<{ dir: string; opened: boolean }> {
+  const data = await requestJson<{ ok: true; dir?: unknown; opened?: unknown }>('academies/open-dir', {
+    method: 'POST',
+  })
+  return {
+    dir: typeof data.dir === 'string' ? data.dir : '',
+    opened: Boolean(data.opened),
+  }
+}
+
+export async function syncLocalAcademies(force = false): Promise<SyncAcademiesResponse> {
+  const data = await requestJson<{
+    ok: true
+    dir?: unknown
+    downloaded?: unknown
+    skipped?: unknown
+    failed?: unknown
+    items?: unknown
+  }>('academies/sync', {
+    method: 'POST',
+    body: JSON.stringify({ force: Boolean(force) }),
+  })
+  return {
+    dir: typeof data.dir === 'string' ? data.dir : '',
+    downloaded: Array.isArray(data.downloaded)
+      ? data.downloaded.filter((x): x is string => typeof x === 'string')
+      : [],
+    skipped: Array.isArray(data.skipped)
+      ? data.skipped.filter((x): x is string => typeof x === 'string')
+      : [],
+    failed: Array.isArray(data.failed)
+      ? data.failed
+          .filter((x): x is Record<string, unknown> => isRecord(x))
+          .map((x) => ({
+            id: typeof x.id === 'string' ? x.id : '',
+            fileName: typeof x.fileName === 'string' ? x.fileName : '',
+            error: typeof x.error === 'string' ? x.error : 'unknown error',
+          }))
+      : [],
+    items: parseAcademyLibraryItems(data.items),
   }
 }

@@ -1,13 +1,20 @@
-import type { MomoTalkRuntimeSnapshot, MomoTalkRuntimeStore } from '../../shared/client-contract.ts'
+import type {
+  MomoTalkRuntimeSnapshot,
+  MomoTalkRuntimeStore,
+  ResolvedAvatarResult,
+} from '../../shared/client-contract.ts'
 import {
   DEFAULT_CONFIG,
   type KnownWorkspaceInfo,
+  type LocalAcademyLibraryItem,
   type MomoTalkConfig,
   type PeerSkinStatus,
+  type SyncAcademiesResponse,
   type WorkspaceCharacterProfile,
 } from '../../shared/types.ts'
 import {
   deleteCharacter,
+  fetchLocalAcademies,
   fetchLocalAvatars,
   fetchState,
   normalizeConfig,
@@ -15,10 +22,15 @@ import {
   putConfig,
   readCachedState,
   resolveApiUrl,
+  resolveLocalAcademyFileUrl,
+  syncLocalAcademies,
   writeCachedState,
 } from './api.ts'
 import {
+  COMMUNITY_ACADEMY_META,
+  fnv1aHash,
   generateAvatarDataUri,
+  getAcademyMetaByFileName,
   getDefaultAccent,
   getDefaultDisplayName,
   getDefaultPatternIndex,
@@ -28,6 +40,7 @@ import { createSkinGuard } from './skin-guard.ts'
 import { createStyleMount } from './style-mount.ts'
 
 const AVATAR_LIB_CACHE_TTL_MS = 15_000
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
 
 export interface MomoTalkStoreController extends MomoTalkRuntimeStore {
   hydrate(): Promise<void>
@@ -79,6 +92,7 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
     peerSkinStatus: initialPeerStatus,
     activeWorkspaceKey: null,
     knownWorkspaces: [],
+    academyLibrary: [],
     editingWorkspaceKey: null,
     loading: true,
     error: null,
@@ -222,6 +236,9 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
       ...(typeof profile.avatarFile === 'string' && profile.avatarFile.trim().length > 0
         ? { avatarFile: profile.avatarFile.trim() }
         : {}),
+      ...(typeof profile.academyIcon === 'string' && profile.academyIcon.trim().length > 0
+        ? { academyIcon: profile.academyIcon.trim() }
+        : {}),
       ...(typeof profile.watermarkDataUrl === 'string' && profile.watermarkDataUrl.trim().length > 0
         ? { watermarkDataUrl: profile.watermarkDataUrl.trim() }
         : {}),
@@ -363,6 +380,39 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
     })
   }
 
+  const sameAcademyItems = (
+    a: readonly LocalAcademyLibraryItem[],
+    b: readonly LocalAcademyLibraryItem[],
+  ): boolean => {
+    if (a.length !== b.length) return false
+    for (let i = 0; i < a.length; i += 1) {
+      if (a[i].fileName !== b[i].fileName || a[i].bytes !== b[i].bytes) return false
+    }
+    return true
+  }
+
+  const refreshAcademyLibrary = async (): Promise<LocalAcademyLibraryItem[]> => {
+    if (disposed) return snapshot.academyLibrary
+    try {
+      const res = await fetchLocalAcademies()
+      if (disposed) return snapshot.academyLibrary
+      if (!sameAcademyItems(snapshot.academyLibrary, res.items)) {
+        commit({ ...snapshot, academyLibrary: res.items })
+      }
+      return res.items
+    } catch {
+      return snapshot.academyLibrary
+    }
+  }
+
+  const syncAcademyLibrary = async (force = false): Promise<SyncAcademiesResponse> => {
+    const res = await syncLocalAcademies(force)
+    if (!disposed) {
+      commit({ ...snapshot, academyLibrary: res.items })
+    }
+    return res
+  }
+
   const hydrate = async (): Promise<void> => {
     if (disposed) return
     const startConfigSeq = configMutationSeq
@@ -384,6 +434,7 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
         loading: false,
         error: null,
       })
+      void refreshAcademyLibrary()
     } catch (err) {
       if (disposed) return
       // Host API may not be mounted yet; keep cached/default state cleanly.
@@ -396,14 +447,27 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
         peerSkinStatus: nextPeer,
         loading: false,
       })
+      void refreshAcademyLibrary()
     }
+  }
+
+  const resolveAcademyBadgeColor = (
+    workspaceKey: string,
+    fileName: string,
+    profile?: WorkspaceCharacterProfile,
+  ): string => {
+    const override = profile?.accentColor?.trim()
+    if (override && HEX_COLOR_RE.test(override)) return override
+    const meta = getAcademyMetaByFileName(fileName)
+    if (meta) return meta.defaultAccent
+    return getDefaultAccent(workspaceKey)
   }
 
   const resolveAvatarUrl = (
     workspaceKey: string,
     profile?: WorkspaceCharacterProfile,
     displayName?: string,
-  ): { primary: string; fallback: string } => {
+  ): ResolvedAvatarResult => {
     const resolvedProfile = profile ?? snapshot.characters[workspaceKey]
     const fallback = generateAvatarDataUri(
       workspaceKey,
@@ -412,16 +476,50 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
       resolvedProfile?.patternIndex,
     )
     if (resolvedProfile?.avatarDataUrl) {
-      return { primary: resolvedProfile.avatarDataUrl, fallback }
+      return { primary: resolvedProfile.avatarDataUrl, fallback, isAcademyEmblem: false }
     }
     const avatarFile = resolvedProfile?.avatarFile?.trim()
     if (avatarFile) {
       return {
         primary: resolveApiUrl(`avatars/file?name=${encodeURIComponent(avatarFile)}`),
         fallback,
+        isAcademyEmblem: false,
       }
     }
-    return { primary: fallback, fallback }
+    const academyIcon = resolvedProfile?.academyIcon?.trim()
+    if (academyIcon) {
+      return {
+        primary: resolveLocalAcademyFileUrl(academyIcon),
+        fallback,
+        isAcademyEmblem: true,
+        badgeColor: resolveAcademyBadgeColor(workspaceKey, academyIcon, resolvedProfile),
+      }
+    }
+    if (snapshot.academyLibrary.length > 0) {
+      const idx =
+        typeof resolvedProfile?.patternIndex === 'number' &&
+        Number.isInteger(resolvedProfile.patternIndex)
+          ? ((resolvedProfile.patternIndex % COMMUNITY_ACADEMY_META.length) +
+              COMMUNITY_ACADEMY_META.length) %
+            COMMUNITY_ACADEMY_META.length
+          : getDefaultPatternIndex(workspaceKey)
+      const preferredName = COMMUNITY_ACADEMY_META[idx]?.fileName.toLowerCase()
+      const matched = preferredName
+        ? snapshot.academyLibrary.find((item) => item.fileName.toLowerCase() === preferredName)
+        : undefined
+      const picked =
+        matched ??
+        snapshot.academyLibrary[fnv1aHash(workspaceKey || 'schale') % snapshot.academyLibrary.length]
+      if (picked) {
+        return {
+          primary: picked.url,
+          fallback,
+          isAcademyEmblem: true,
+          badgeColor: resolveAcademyBadgeColor(workspaceKey, picked.fileName, resolvedProfile),
+        }
+      }
+    }
+    return { primary: fallback, fallback, isAcademyEmblem: false }
   }
 
   const dispose = (): void => {
@@ -441,6 +539,8 @@ export function createMomoTalkStore(options: CreateMomoTalkStoreOptions = {}): M
     upsertCharacter,
     resetCharacter,
     openCharacterEditor,
+    refreshAcademyLibrary,
+    syncAcademyLibrary,
     getAvatarDataUri: generateAvatarDataUri,
     resolveAvatarUrl,
     getDefaultDisplayName,

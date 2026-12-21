@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 
 import { normalizeCharacters, normalizeConfig } from '../src/client/runtime/api.ts'
 import {
+  COMMUNITY_ACADEMY_META,
+  getAcademyMetaByFileName,
   getDefaultAccent,
   getDefaultDisplayName,
   generateAvatarDataUri,
@@ -27,7 +29,7 @@ import {
   motionCss,
   sidebarCss,
 } from '../src/client/styles/index.ts'
-import { DEFAULT_CONFIG } from '../src/shared/types.ts'
+import { buildBootSplashInjections } from '../src/host/boot-splash.ts'
 
 function createMockElement() {
   const attrs = new Map()
@@ -253,11 +255,17 @@ function extractMediaBlocks(cssText, queryPattern) {
   return blocks
 }
 
-test('avatar-gen produces deterministic Kivotos SVG data URIs and CJK/Latin initials', () => {
+import { DEFAULT_CONFIG } from '../src/shared/types.ts'
+
+test('avatar-gen produces deterministic Kivotos SVG monogram URIs and exposes 11 academy metadata records', () => {
   const key = 'workspace:E:/Comfy-Desktop'
   assert.equal(getDefaultDisplayName(key), 'Comfy-Desktop')
   assert.equal(getDefaultDisplayName('workspace:__ungrouped__'), 'Schale')
   assert.equal(getDefaultDisplayName('workspace:__schale__'), 'Schale')
+
+  assert.equal(COMMUNITY_ACADEMY_META.length, 11)
+  assert.equal(getAcademyMetaByFileName('trinity.png')?.name, '圣三一')
+  assert.equal(getAcademyMetaByFileName('SCHALE')?.defaultAccent, '#4A8ACA')
 
   const uri1 = generateAvatarDataUri(key)
   const uri2 = generateAvatarDataUri(key)
@@ -267,13 +275,106 @@ test('avatar-gen produces deterministic Kivotos SVG data URIs and CJK/Latin init
   assert.ok(decodeURIComponent(uri1).includes('>CD<'))
 
   const uriAlt = generateAvatarDataUri(key, undefined, '#64748B', 0)
-  assert.notEqual(uri1, uriAlt, 'geometric avatar respects accentOverride')
+  assert.notEqual(uri1, uriAlt, 'monogram avatar respects accentOverride')
 
   const cjkUri = generateAvatarDataUri('workspace:AIGC创作专用', '星野')
   assert.ok(decodeURIComponent(cjkUri).includes('>星野<'))
 
   const accent = getDefaultAccent(key)
   assert.match(accent, /^#[0-9a-fA-F]{6}$/)
+})
+
+test('normalizeCharacters validates academyIcon and store.resolveAvatarUrl obeys 5-tier priority', async () => {
+  const normalized = normalizeCharacters({
+    'ws:ok': { workspaceKey: 'ws:ok', academyIcon: 'trinity.png' },
+    'ws:bad-svg': { workspaceKey: 'ws:bad-svg', academyIcon: 'evil.svg' },
+    'ws:bad-path': { workspaceKey: 'ws:bad-path', academyIcon: '../secret.png' },
+  })
+  assert.equal(normalized['ws:ok'].academyIcon, 'trinity.png')
+  assert.equal(normalized['ws:bad-svg'].academyIcon, undefined)
+  assert.equal(normalized['ws:bad-path'].academyIcon, undefined)
+
+  const prevFetch = globalThis.fetch
+  globalThis.fetch = async (url) => {
+    const u = String(url)
+    if (u.endsWith('/state')) {
+      return new Response(
+        JSON.stringify({ ok: true, config: DEFAULT_CONFIG, characters: {} }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )
+    }
+    if (u.endsWith('/academies')) {
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          dir: '/mock/academies',
+          items: [
+            { fileName: 'schale.png', label: 'schale', bytes: 100 },
+            { fileName: 'trinity.png', label: 'trinity', bytes: 100 },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )
+    }
+    return new Response(JSON.stringify({ ok: true, characters: {} }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+
+  const store = createMomoTalkStore()
+  try {
+    // Tier 5: empty academyLibrary -> monogram SVG
+    const fallbackOnly = store.resolveAvatarUrl('ws:empty', { workspaceKey: 'ws:empty' }, 'Demo')
+    assert.equal(fallbackOnly.isAcademyEmblem, false)
+    assert.ok(fallbackOnly.primary.startsWith('data:image/svg+xml;utf8,'))
+
+    await store.refreshAcademyLibrary()
+    assert.equal(store.getSnapshot().academyLibrary.length, 2)
+
+    // Tier 4: auto-match local academy emblem when library is non-empty
+    const autoPicked = store.resolveAvatarUrl('ws:auto', { workspaceKey: 'ws:auto', patternIndex: 2 }, 'Demo')
+    assert.equal(autoPicked.isAcademyEmblem, true)
+    assert.ok(autoPicked.primary.includes('academies/file?name=trinity.png'))
+    assert.equal(autoPicked.badgeColor, '#E69F22')
+
+    // Tier 3: explicit academyIcon overrides auto match and honors accentColor
+    const explicitAcademy = store.resolveAvatarUrl(
+      'ws:explicit',
+      { workspaceKey: 'ws:explicit', academyIcon: 'schale.png', accentColor: '#DC4C64' },
+      'Demo',
+    )
+    assert.equal(explicitAcademy.isAcademyEmblem, true)
+    assert.ok(explicitAcademy.primary.includes('academies/file?name=schale.png'))
+    assert.equal(explicitAcademy.badgeColor, '#DC4C64')
+
+    // Tier 2: avatarFile overrides academyIcon
+    const fileAvatar = store.resolveAvatarUrl(
+      'ws:file',
+      { workspaceKey: 'ws:file', academyIcon: 'schale.png', avatarFile: 'hoshino.png' },
+      'Demo',
+    )
+    assert.equal(fileAvatar.isAcademyEmblem, false)
+    assert.ok(fileAvatar.primary.includes('avatars/file?name=hoshino.png'))
+
+    // Tier 1: avatarDataUrl overrides everything
+    const dataUrl = 'data:image/png;base64,iVBORw0KGgo='
+    const dataAvatar = store.resolveAvatarUrl(
+      'ws:data',
+      {
+        workspaceKey: 'ws:data',
+        academyIcon: 'schale.png',
+        avatarFile: 'hoshino.png',
+        avatarDataUrl: dataUrl,
+      },
+      'Demo',
+    )
+    assert.equal(dataAvatar.isAcademyEmblem, false)
+    assert.equal(dataAvatar.primary, dataUrl)
+  } finally {
+    store.dispose()
+    globalThis.fetch = prevFetch
+  }
 })
 
 test('skin-guard respects foreign data-dsh-skin ownership, claims, and cleans up safely', () => {
@@ -958,7 +1059,7 @@ test('watermark: resolveWatermarkSource enforces priority (watermarkDataUrl > cu
   )
 })
 
-test('60fps CSS redline guards: zero backdrop-filter in chat/sidebar, layout containment preserved, composer containers free of compositing hazards', () => {
+test('60fps CSS redline guards and clean MomoTalk invariants (zero blur, stripes, skew, or stale 夏莱 copy)', () => {
   const cleanChatCss = stripCssComments(chatCss)
   assert.equal(
     /(?:-webkit-)?backdrop-filter\b/i.test(cleanChatCss),
@@ -976,6 +1077,81 @@ test('60fps CSS redline guards: zero backdrop-filter in chat/sidebar, layout con
     false,
     'sidebarCss MUST NOT use backdrop-filter on scrollable workspace lists',
   )
+
+  const cleanAllCss = stripCssComments(buildMomoTalkCss())
+  assert.equal(
+    /(?:-webkit-)?backdrop-filter\b/i.test(cleanAllCss),
+    false,
+    'buildMomoTalkCss() MUST NOT contain backdrop-filter anywhere',
+  )
+  assert.equal(
+    /repeating-linear-gradient\s*\(/i.test(cleanAllCss),
+    false,
+    'buildMomoTalkCss() MUST NOT contain diagonal repeating-linear-gradient stripes',
+  )
+  assert.equal(
+    /skewX\s*\(/i.test(cleanAllCss),
+    false,
+    'buildMomoTalkCss() MUST NOT contain skewX() transforms',
+  )
+  assert.equal(
+    cleanAllCss.includes('夏莱'),
+    false,
+    'buildMomoTalkCss() MUST use 沙勒 instead of 夏莱',
+  )
+  assert.equal(
+    /padding\s*:[^;]*%/i.test(cleanAllCss),
+    false,
+    'buildMomoTalkCss() MUST NOT use percentage padding (causes containing-block explosion on avatars)',
+  )
+  assert.match(
+    cleanAllCss,
+    /img\[data-mt-avatar-kind="academy"\][\s\S]*?padding:\s*var\(--mt-avatar-pad/i,
+    'academy emblem avatar rule MUST use var(--mt-avatar-pad) pixel padding',
+  )
+  assert.match(
+    cleanAllCss,
+    /\[role="tablist"\]:not\(:has\(>\s*\[aria-hidden="true"\]\)\)/i,
+    'surfaces.ts MUST scope non-segmented pill tablist rules with :not(:has(> [aria-hidden="true"]))',
+  )
+  assert.match(
+    cleanAllCss,
+    /\[role="tablist"\]:has\(>\s*\[aria-hidden="true"\]\)\s*>\s*\[aria-hidden="true"\]/i,
+    'surfaces.ts MUST style segmented tablist sliding indicators directly',
+  )
+  const segmentedTrackRuleRe =
+    /\[role="tablist"\]:has\(>\s*\[aria-hidden="true"\]\)\s*\{([^}]*)\}/gi
+  const segmentedTrackMatches = Array.from(cleanAllCss.matchAll(segmentedTrackRuleRe))
+  assert.ok(segmentedTrackMatches.length >= 1, 'expected segmented tablist track rule')
+  for (const m of segmentedTrackMatches) {
+    assert.equal(
+      /\b(?:gap|padding)\s*:/i.test(m[1]),
+      false,
+      'segmented tablist track rule MUST NOT override native gap or padding (breaks sliding indicator math)',
+    )
+  }
+
+  const bootDaylightCss = stripCssComments(buildBootSplashInjections('daylight')[0].text)
+  const bootNightCss = stripCssComments(buildBootSplashInjections('schale-night')[0].text)
+  for (const [label, css] of [
+    ['daylight', bootDaylightCss],
+    ['schale-night', bootNightCss],
+  ]) {
+    assert.equal(
+      /(?:-webkit-)?backdrop-filter\b/i.test(css),
+      false,
+      `boot-splash (${label}) MUST NOT contain backdrop-filter`,
+    )
+  }
+
+  for (const period of ['morning', 'afternoon', 'evening', 'late-night']) {
+    const spec = getHeroPeriodSpec(period)
+    for (const line of spec.lines) {
+      assert.equal(line.headline.includes('夏莱'), false, `hero headline (${period}) must not contain 夏莱`)
+      assert.equal(line.subtitle.includes('夏莱'), false, `hero subtitle (${period}) must not contain 夏莱`)
+      assert.equal(line.tag.includes('夏莱'), false, `hero tag (${period}) must not contain 夏莱`)
+    }
+  }
 
   const composerRules = collectStyleRules(stripCssComments(composerHeroCss))
   for (const rule of composerRules) {

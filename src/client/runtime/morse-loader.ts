@@ -36,7 +36,7 @@ function buildLoaderElement(): HTMLDivElement {
   const track = document.createElement('div')
   track.className = 'mt-morse-track'
   track.setAttribute('role', 'progressbar')
-  track.setAttribute('aria-label', 'MomoTalk 正在连接夏莱终端')
+  track.setAttribute('aria-label', 'MomoTalk 正在连接沙勒终端')
 
   MORSE_SEQUENCE.forEach((kind, index) => {
     const seg = document.createElement('span')

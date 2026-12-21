@@ -574,6 +574,8 @@ body[data-dsh-momotalk] .mt-settings-char-avatar {
   flex: none;
   border: 1.5px solid var(--mt-border-strong);
   background: var(--mt-card-bg);
+  box-sizing: border-box;
+  --mt-avatar-pad: 5px;
 }
 
 body[data-dsh-momotalk] .mt-settings-char-info {
@@ -800,6 +802,8 @@ body[data-dsh-momotalk] .mt-modal-library-thumb {
   box-shadow: 0 0 0 1px var(--mt-border-strong);
   background: var(--mt-card-bg);
   flex: none;
+  box-sizing: border-box;
+  --mt-avatar-pad: 6px;
 }
 
 body[data-dsh-momotalk] .mt-modal-library-name {
@@ -836,6 +840,8 @@ body[data-dsh-momotalk] .mt-modal-avatar-preview {
   flex: none;
   border: 2px solid var(--mt-coral);
   background: var(--mt-card-bg);
+  box-sizing: border-box;
+  --mt-avatar-pad: 9px;
 }
 
 body[data-dsh-momotalk] .mt-modal-club-badge {
@@ -1023,10 +1029,12 @@ body[data-dsh-momotalk] .mt-modal-pattern,
 body[data-dsh-momotalk] .mt-modal-pattern-btn {
   appearance: none;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
-  padding: 6px;
+  gap: 4px;
+  min-height: 62px;
+  padding: 6px 4px;
   border-radius: var(--mt-radius-md);
   border: 1.5px solid var(--mt-border);
   background: var(--mt-subtle-bg);
@@ -1036,6 +1044,18 @@ body[data-dsh-momotalk] .mt-modal-pattern-btn {
   cursor: pointer;
   box-shadow: 0 2px 0 var(--mt-border);
   transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-press) var(--mt-ease-out), transform var(--mt-dur-press) var(--mt-ease-out);
+}
+
+body[data-dsh-momotalk] .mt-modal-pattern-label {
+  font-size: 10.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@media (max-width: 460px) {
+  body[data-dsh-momotalk] .mt-modal-patterns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 body[data-dsh-momotalk] .mt-modal-pattern:hover,

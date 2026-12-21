@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { ChangeEvent, CSSProperties, DragEvent, FormEvent } from 'react'
 import type { MomoTalkRuntimeStore } from '../../shared/client-contract.ts'
 import { QUIET_ATTR, type LocalAvatarLibraryItem } from '../../shared/types.ts'
-import { fetchLocalAvatars, openLocalAvatarsDir, resolveLocalAvatarFileUrl } from '../runtime/api.ts'
+import {
+  fetchLocalAvatars,
+  openLocalAcademiesDir,
+  openLocalAvatarsDir,
+} from '../runtime/api.ts'
+import { getAcademyMetaByFileName } from '../runtime/avatar-gen.ts'
 import { pickRandomUnusedAvatar } from '../runtime/avatar-pool.ts'
 
 export interface CharacterEditModalProps {
@@ -11,7 +16,7 @@ export interface CharacterEditModalProps {
 
 const KIVOTOS_ACCENTS: ReadonlyArray<{ color: string; name: string }> = [
   { color: '#FB90A7', name: 'MomoTalk 珊瑚粉' },
-  { color: '#4A8ACA', name: '夏莱天蓝' },
+  { color: '#4A8ACA', name: '沙勒天蓝' },
   { color: '#5AC8D8', name: '阿拜多斯青' },
   { color: '#7B68EE', name: '千年科学紫' },
   { color: '#F5A623', name: '圣三一琥珀' },
@@ -242,8 +247,12 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
   const [patternIndex, setPatternIndex] = useState<number>(0)
   const [avatarDataUrl, setAvatarDataUrl] = useState<string | undefined>(undefined)
   const [avatarFile, setAvatarFile] = useState<string | undefined>(undefined)
+  const [academyIcon, setAcademyIcon] = useState<string | undefined>(undefined)
   const [watermarkDataUrl, setWatermarkDataUrl] = useState<string | undefined>(undefined)
   const [openingDir, setOpeningDir] = useState(false)
+  const [openingAcademiesDir, setOpeningAcademiesDir] = useState(false)
+  const [syncingAcademies, setSyncingAcademies] = useState(false)
+  const [academyNotice, setAcademyNotice] = useState<string | null>(null)
   const [processingAvatar, setProcessingAvatar] = useState(false)
   const [processingWatermark, setProcessingWatermark] = useState(false)
   const [dragActive, setDragActive] = useState(false)
@@ -297,8 +306,12 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
     )
     setAvatarDataUrl(profile?.avatarDataUrl || undefined)
     setAvatarFile(profile?.avatarFile || undefined)
+    setAcademyIcon(profile?.academyIcon || undefined)
     setWatermarkDataUrl(profile?.watermarkDataUrl || undefined)
     setOpeningDir(false)
+    setOpeningAcademiesDir(false)
+    setSyncingAcademies(false)
+    setAcademyNotice(null)
     setProcessingAvatar(false)
     setProcessingWatermark(false)
     setDragActive(false)
@@ -333,7 +346,8 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
   useEffect(() => {
     if (!workspaceKey) return
     void loadLibrary()
-  }, [workspaceKey, loadLibrary])
+    void store.refreshAcademyLibrary()
+  }, [workspaceKey, loadLibrary, store])
 
   const applyAvatarBlob = useCallback(
     async (blob: Blob, nameHint?: string, successNotice?: string) => {
@@ -345,6 +359,7 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
         const processed = await processCustomAvatarBlob(blob, nameHint)
         setAvatarDataUrl(processed)
         setAvatarFile(undefined)
+        setAcademyIcon(undefined)
         if (successNotice) setUploadNotice(successNotice)
       } catch (err) {
         setLocalError(err instanceof Error ? err.message : String(err))
@@ -393,13 +408,28 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
   }
 
   const isSkinActive = snapshot.peerSkinStatus.status === 'active'
-  const isBusy = submitting || processingAvatar || processingWatermark
+  const academyLibrary = snapshot.academyLibrary
+  const isBusy = submitting || processingAvatar || processingWatermark || syncingAcademies
   const defaultName = store.getDefaultDisplayName(workspaceKey)
   const previewName = displayName.trim() || defaultName
-  const geometricFallbackUri = store.getAvatarDataUri(workspaceKey, previewName, accentColor, patternIndex)
-  const previewUri =
-    avatarDataUrl ||
-    (avatarFile ? resolveLocalAvatarFileUrl(avatarFile) : geometricFallbackUri)
+  const previewResolved = store.resolveAvatarUrl(
+    workspaceKey,
+    {
+      workspaceKey,
+      displayName: previewName,
+      accentColor,
+      patternIndex,
+      avatarDataUrl,
+      avatarFile,
+      academyIcon,
+    },
+    previewName,
+  )
+  const geometricFallbackUri = previewResolved.fallback
+  const previewIsAcademy = previewResolved.isAcademyEmblem
+  const previewAcademyMeta = academyIcon ? getAcademyMetaByFileName(academyIcon) : undefined
+  const previewBadgeColor = previewResolved.badgeColor || accentColor || '#4A8ACA'
+  const previewUri = previewResolved.primary
   const hasCustomAvatar = Boolean(avatarDataUrl || avatarFile)
   const hasSavedProfile = Boolean(snapshot.characters[workspaceKey])
 
@@ -468,6 +498,7 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
     setLocalError(null)
     setAvatarDataUrl(undefined)
     setAvatarFile(item.fileName)
+    setAcademyIcon(undefined)
     setUploadNotice(`已选取图库头像：${item.label}（点击保存生效）`)
   }
 
@@ -479,7 +510,56 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
     setLocalError(null)
     setAvatarDataUrl(undefined)
     setAvatarFile(picked)
+    setAcademyIcon(undefined)
     setUploadNotice(`已随机抽取：${item?.label || picked}（点击保存生效）`)
+  }
+
+  const handlePickAcademyIcon = (fileName: string, label: string) => {
+    if (isBusy) return
+    setLocalError(null)
+    setAvatarDataUrl(undefined)
+    setAvatarFile(undefined)
+    setAcademyIcon(fileName)
+    setAcademyNotice(`已选择学院校徽：${label}（点击保存生效）`)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
+  const handleSyncAcademies = async () => {
+    if (syncingAcademies || submitting) return
+    setSyncingAcademies(true)
+    setLocalError(null)
+    try {
+      const res = await store.syncAcademyLibrary()
+      const failNote =
+        res.failed.length > 0 ? `，${res.failed.length} 枚失败（可重试或手动放图）` : ''
+      setAcademyNotice(
+        `已就绪 ${res.items.length} 枚校徽（新增 ${res.downloaded.length}，跳过 ${res.skipped.length}）${failNote}`,
+      )
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setSyncingAcademies(false)
+    }
+  }
+
+  const handleOpenAcademiesDir = async () => {
+    if (openingAcademiesDir || submitting) return
+    setOpeningAcademiesDir(true)
+    setLocalError(null)
+    try {
+      const res = await openLocalAcademiesDir()
+      setAcademyNotice(
+        res.opened
+          ? '已打开学院图标目录，放入 PNG/WebP 后点「刷新」即可选用'
+          : `学院图标目录：${res.dir || '~/.dsh/dsh-momotalk-ui/academies/'}`,
+      )
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setOpeningAcademiesDir(false)
+    }
   }
 
   const handleOpenLibraryDir = async () => {
@@ -505,7 +585,9 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
     if (submitting || processingAvatar) return
     setAvatarDataUrl(undefined)
     setAvatarFile(undefined)
+    setAcademyIcon(undefined)
     setUploadNotice(null)
+    setAcademyNotice(null)
     setLocalError(null)
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
@@ -531,6 +613,7 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
         patternIndex,
         avatarDataUrl: avatarDataUrl || undefined,
         avatarFile: avatarDataUrl ? undefined : avatarFile || undefined,
+        academyIcon: avatarDataUrl || avatarFile ? undefined : academyIcon || undefined,
         watermarkDataUrl: watermarkDataUrl || '',
       })
       requestClose()
@@ -705,24 +788,39 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
               }
             >
               <img
+                key={previewUri}
                 className="mt-modal-avatar-preview"
                 src={previewUri}
                 alt={previewName}
                 width={64}
                 height={64}
+                data-mt-avatar-kind={previewIsAcademy ? 'academy' : undefined}
                 onError={(event) => {
                   const img = event.currentTarget
                   if (img.src === geometricFallbackUri) return
+                  img.removeAttribute('data-mt-avatar-kind')
+                  img.style.removeProperty('--mt-avatar-badge-bg')
                   img.src = geometricFallbackUri
                 }}
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: 999,
-                  flexShrink: 0,
-                  objectFit: 'cover',
-                  border: `2px solid ${accentColor}`,
-                }}
+                style={
+                  isSkinActive
+                    ? ({
+                        border: `2px solid ${accentColor}`,
+                        ...(previewIsAcademy ? { '--mt-avatar-badge-bg': previewBadgeColor } : {}),
+                      } as CSSProperties)
+                    : ({
+                        width: 64,
+                        height: 64,
+                        borderRadius: 999,
+                        flexShrink: 0,
+                        boxSizing: 'border-box',
+                        objectFit: previewIsAcademy ? 'contain' : 'cover',
+                        ...(previewIsAcademy
+                          ? { backgroundColor: previewBadgeColor, padding: 9 }
+                          : {}),
+                        border: `2px solid ${accentColor}`,
+                      } as CSSProperties)
+                }
               />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontWeight: 700, fontSize: 15 }}>{previewName}</div>
@@ -752,7 +850,11 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
                     ? '已选择自定义图片（保存后立即同步）'
                     : avatarFile
                       ? `已选用本地图库：${avatarFile}（保存后立即同步）`
-                      : '默认几何占位 · 推荐上传或从本地图库选取头像'}
+                      : academyIcon
+                        ? `已选用学院校徽：${previewAcademyMeta?.name || academyIcon}（保存后立即同步）`
+                        : previewIsAcademy
+                          ? '当前使用自动匹配的学院校徽（可在下方任选或上传自定义头像）'
+                          : '默认字母占位 · 可一键导入原版学院校徽或上传头像'}
                 </div>
                 <input
                   ref={fileInputRef}
@@ -1025,7 +1127,7 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
                 style={isSkinActive ? undefined : fallbackInputStyle}
                 maxLength={40}
                 value={clubTag}
-                placeholder="例如：夏莱工程部 / Veritas / 对策委员会"
+                placeholder="例如：沙勒工程部 / Veritas / 对策委员会"
                 onChange={(e) => setClubTag(e.target.value)}
               />
             </label>
@@ -1246,8 +1348,175 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
             </div>
 
             <div className="mt-modal-field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 6,
+                }}
+              >
+                <span className="mt-modal-label" style={{ fontSize: 12, fontWeight: 600 }}>
+                  工作区学院校徽（本地 academies/）
+                </span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="mt-modal-btn"
+                    disabled={isBusy}
+                    onClick={() => void handleSyncAcademies()}
+                    style={isSkinActive ? undefined : fallbackBtnStyle}
+                  >
+                    {syncingAcademies ? '导入中…' : '⬇ 一键导入原版校徽'}
+                  </button>
+                  <button
+                    type="button"
+                    className="mt-modal-btn"
+                    disabled={isBusy}
+                    onClick={() => void store.refreshAcademyLibrary()}
+                    style={isSkinActive ? undefined : fallbackBtnStyle}
+                  >
+                    刷新
+                  </button>
+                  <button
+                    type="button"
+                    className="mt-modal-btn"
+                    disabled={openingAcademiesDir || submitting}
+                    onClick={() => void handleOpenAcademiesDir()}
+                    style={isSkinActive ? undefined : fallbackBtnStyle}
+                  >
+                    {openingAcademiesDir ? '打开中…' : '🏫 打开目录'}
+                  </button>
+                </div>
+              </div>
+              {academyLibrary.length > 0 ? (
+                <div
+                  className="mt-modal-library-grid"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+                    gap: 8,
+                    maxHeight: 164,
+                    overflowY: 'auto',
+                  }}
+                >
+                  {academyLibrary.map((item) => {
+                    const meta = getAcademyMetaByFileName(item.fileName)
+                    const label = meta?.name || item.label
+                    const isSelected = !hasCustomAvatar && academyIcon === item.fileName
+                    const bg = meta?.defaultAccent || accentColor
+                    return (
+                      <button
+                        key={item.fileName}
+                        type="button"
+                        className="mt-modal-library-item"
+                        data-active={isSelected ? 'true' : 'false'}
+                        aria-pressed={isSelected}
+                        disabled={isBusy}
+                        title={`${label} (${item.fileName})`}
+                        aria-label={`选取学院校徽 ${label}`}
+                        onClick={() => handlePickAcademyIcon(item.fileName, label)}
+                        style={
+                          isSkinActive
+                            ? undefined
+                            : {
+                                ...fallbackBtnStyle,
+                                flexDirection: 'column',
+                                gap: 4,
+                                padding: '6px 4px',
+                                fontSize: 10.5,
+                                borderColor: isSelected
+                                  ? bg
+                                  : 'var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28))',
+                                background: isSelected
+                                  ? 'rgba(251, 144, 167, 0.14)'
+                                  : 'var(--dsw-alias-bg-layer-2, transparent)',
+                              }
+                        }
+                      >
+                        <img
+                          className="mt-modal-library-thumb"
+                          src={item.url}
+                          alt={label}
+                          loading="lazy"
+                          decoding="async"
+                          width={40}
+                          height={40}
+                          data-mt-avatar-kind="academy"
+                          style={
+                            {
+                              '--mt-avatar-badge-bg': bg,
+                              ...(isSkinActive
+                                ? {}
+                                : {
+                                    width: 40,
+                                    height: 40,
+                                    borderRadius: '50%',
+                                    backgroundColor: bg,
+                                    objectFit: 'contain',
+                                    padding: 6,
+                                    boxSizing: 'border-box',
+                                  }),
+                            } as CSSProperties
+                          }
+                        />
+                        <span
+                          className="mt-modal-library-name"
+                          style={
+                            isSkinActive
+                              ? undefined
+                              : {
+                                  width: '100%',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                  textAlign: 'center',
+                                }
+                          }
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div
+                  className="mt-modal-library-empty"
+                  style={
+                    isSkinActive
+                      ? undefined
+                      : {
+                          padding: '10px 12px',
+                          borderRadius: 8,
+                          border: '1px dashed var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.32))',
+                          fontSize: 11.5,
+                          opacity: 0.78,
+                        }
+                  }
+                >
+                  本地学院目录暂无校徽。点击上方「⬇ 一键导入原版校徽」可从 SchaleDB 社区图库拉取 11 所学院校徽到本机目录，也可手动放入 PNG / WebP 后点击「刷新」。
+                </div>
+              )}
+              {academyNotice ? (
+                <div
+                  className="mt-modal-upload-ok"
+                  role="status"
+                  style={
+                    isSkinActive
+                      ? { marginTop: 0 }
+                      : { fontSize: 11.5, fontWeight: 600, color: '#E06380', marginTop: 0 }
+                  }
+                >
+                  {academyNotice}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="mt-modal-field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span className="mt-modal-label" style={{ fontSize: 12, fontWeight: 600 }}>
-                几何纹样（Geometric Pattern）
+                几何纹样（无图片时的默认回退）
               </span>
               <div
                 className="mt-modal-patterns"
@@ -1258,7 +1527,7 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
                 }}
               >
                 {PATTERN_INDICES.map((idx) => {
-                  const selected = patternIndex === idx
+                  const selected = !hasCustomAvatar && !academyIcon && patternIndex === idx
                   const styleLabel = `纹样 ${idx + 1}`
                   const patternPreview = store.getAvatarDataUri(
                     workspaceKey,
@@ -1275,13 +1544,23 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
                       aria-label={styleLabel}
                       title={styleLabel}
                       aria-pressed={selected}
-                      onClick={() => setPatternIndex(idx)}
+                      onClick={() => {
+                        setPatternIndex(idx)
+                        if (avatarDataUrl || avatarFile || academyIcon) {
+                          setAvatarDataUrl(undefined)
+                          setAvatarFile(undefined)
+                          setAcademyIcon(undefined)
+                          setUploadNotice('已切回默认字母纹样（点击保存生效）')
+                        }
+                      }}
                       style={
                         isSkinActive
                           ? undefined
                           : {
                               ...fallbackBtnStyle,
-                              padding: 6,
+                              flexDirection: 'column',
+                              gap: 4,
+                              padding: '6px 4px',
                               borderRadius: 10,
                               borderColor: selected
                                 ? accentColor
@@ -1293,10 +1572,20 @@ export function CharacterEditModal({ store }: CharacterEditModalProps) {
                       <img
                         src={patternPreview}
                         alt={styleLabel}
-                        width={34}
-                        height={34}
-                        style={{ width: 34, height: 34, borderRadius: 999, display: 'block' }}
+                        width={32}
+                        height={32}
+                        style={{ width: 32, height: 32, borderRadius: 999, display: 'block' }}
                       />
+                      <span
+                        className="mt-modal-pattern-label"
+                        style={
+                          isSkinActive
+                            ? undefined
+                            : { fontSize: 10.5, lineHeight: 1.2, whiteSpace: 'nowrap' }
+                        }
+                      >
+                        {styleLabel}
+                      </span>
                     </button>
                   )
                 })}

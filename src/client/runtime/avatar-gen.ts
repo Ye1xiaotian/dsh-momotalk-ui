@@ -1,6 +1,6 @@
 export const KIVOTOS_ACCENTS = [
   '#FB90A7', // MomoTalk 珊瑚粉
-  '#4A8ACA', // 夏莱天蓝
+  '#4A8ACA', // 沙勒天蓝
   '#5AC8D8', // 阿拜多斯青
   '#7B68EE', // 千年科学紫
   '#F5A623', // 圣三一琥珀
@@ -8,6 +8,48 @@ export const KIVOTOS_ACCENTS = [
   '#48B884', // 百鬼夜行翠
   '#64748B', // SRT 深灰蓝
 ] as const
+
+export interface CommunityAcademyMeta {
+  id:
+    | 'schale'
+    | 'millennium'
+    | 'trinity'
+    | 'abydos'
+    | 'gehenna'
+    | 'hyakkiyako'
+    | 'shanhaijing'
+    | 'redwinter'
+    | 'valkyrie'
+    | 'srt'
+    | 'arius'
+  fileName: string
+  name: string
+  en: string
+  defaultAccent: string
+}
+
+export const COMMUNITY_ACADEMY_META: ReadonlyArray<CommunityAcademyMeta> = [
+  { id: 'schale', fileName: 'schale.png', name: '沙勒', en: 'SCHALE', defaultAccent: '#4A8ACA' },
+  { id: 'millennium', fileName: 'millennium.png', name: '千年', en: 'Millennium', defaultAccent: '#2F86EB' },
+  { id: 'trinity', fileName: 'trinity.png', name: '圣三一', en: 'Trinity', defaultAccent: '#E69F22' },
+  { id: 'abydos', fileName: 'abydos.png', name: '阿拜多斯', en: 'Abydos', defaultAccent: '#28B5B5' },
+  { id: 'gehenna', fileName: 'gehenna.png', name: '格黑娜', en: 'Gehenna', defaultAccent: '#DC4C64' },
+  { id: 'hyakkiyako', fileName: 'hyakkiyako.png', name: '百鬼夜行', en: 'Hyakkiyako', defaultAccent: '#F07B9C' },
+  { id: 'shanhaijing', fileName: 'shanhaijing.png', name: '山海经', en: 'Shanhaijing', defaultAccent: '#38A878' },
+  { id: 'redwinter', fileName: 'redwinter.png', name: '红冬', en: 'Red Winter', defaultAccent: '#C0394B' },
+  { id: 'valkyrie', fileName: 'valkyrie.png', name: '瓦尔基里', en: 'Valkyrie', defaultAccent: '#6B66DC' },
+  { id: 'srt', fileName: 'srt.png', name: 'SRT', en: 'SRT', defaultAccent: '#4C5B70' },
+  { id: 'arius', fileName: 'arius.png', name: '阿里乌斯', en: 'Arius', defaultAccent: '#3A4556' },
+] as const
+
+export function getAcademyMetaByFileName(fileName: string): CommunityAcademyMeta | undefined {
+  const clean = fileName.trim().toLowerCase()
+  if (!clean) return undefined
+  const stem = clean.replace(/\.(png|jpe?g|webp)$/i, '')
+  return COMMUNITY_ACADEMY_META.find(
+    (entry) => entry.fileName.toLowerCase() === clean || entry.id === stem,
+  )
+}
 
 export const AVATAR_PATTERN_COUNT = 6
 
@@ -110,7 +152,7 @@ function renderPatternOverlay(patternIndex: number): string {
         '<circle cx="32" cy="32" r="28" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>',
       ].join('')
     case 1:
-      // Rotated diamond emblem
+      // Rotated diamond frame
       return [
         '<rect x="13" y="13" width="38" height="38" rx="6" transform="rotate(45 32 32)" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1.5"/>',
         '<circle cx="32" cy="10" r="2.2" fill="#FFFFFF" fill-opacity="0.55"/>',
@@ -123,13 +165,13 @@ function renderPatternOverlay(patternIndex: number): string {
         '<circle cx="49" cy="18" r="2.4" fill="#FFFFFF" fill-opacity="0.7"/>',
       ].join('')
     case 3:
-      // Schale hexagonal crest
+      // Hexagonal geometric ring
       return [
         '<polygon points="32,7 53,19 53,45 32,57 11,45 11,19" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1.6" stroke-linejoin="round"/>',
         '<circle cx="32" cy="32" r="20" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>',
       ].join('')
     case 4:
-      // Tactical reticle corners + inner ring
+      // Reticle corners + inner ring
       return [
         '<circle cx="32" cy="32" r="22" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1.5"/>',
         '<path d="M32 6V13M32 51V58M6 32H13M51 32H58" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="1.8" stroke-linecap="round"/>',

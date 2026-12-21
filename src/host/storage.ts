@@ -103,8 +103,27 @@ const USER_BUBBLES: readonly UserBubbleColor[] = ['sky', 'coral']
 const SOUND_MODES: readonly NotificationSoundMode[] = ['all', 'background']
 const ACADEMY_ACCENTS: readonly AcademyAccent[] = ['schale', 'millennium', 'trinity', 'abydos', 'gehenna']
 const AVATARS_SUBDIR = 'avatars'
+const ACADEMIES_SUBDIR = 'academies'
 const MAX_LOCAL_AVATARS = 120
 const MAX_LOCAL_AVATAR_BYTES = 2 * 1024 * 1024
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const
+const COMMUNITY_ACADEMY_BASES = [
+  'https://schaledb.com/',
+  'https://raw.githubusercontent.com/SchaleDB/SchaleDB/main/',
+] as const
+const COMMUNITY_ACADEMY_SOURCES: ReadonlyArray<{ id: string; fileName: string; path: string }> = [
+  { id: 'schale', fileName: 'schale.png', path: 'images/schale.png' },
+  { id: 'millennium', fileName: 'millennium.png', path: 'images/schoolicon/School_Icon_MILLENNIUM_W.png' },
+  { id: 'trinity', fileName: 'trinity.png', path: 'images/schoolicon/School_Icon_TRINITY_W.png' },
+  { id: 'abydos', fileName: 'abydos.png', path: 'images/schoolicon/School_Icon_ABYDOS_W.png' },
+  { id: 'gehenna', fileName: 'gehenna.png', path: 'images/schoolicon/School_Icon_GEHENNA_W.png' },
+  { id: 'hyakkiyako', fileName: 'hyakkiyako.png', path: 'images/schoolicon/School_Icon_HYAKKIYAKO_W.png' },
+  { id: 'shanhaijing', fileName: 'shanhaijing.png', path: 'images/schoolicon/School_Icon_SHANHAIJING_W.png' },
+  { id: 'redwinter', fileName: 'redwinter.png', path: 'images/schoolicon/School_Icon_REDWINTER_W.png' },
+  { id: 'valkyrie', fileName: 'valkyrie.png', path: 'images/schoolicon/School_Icon_VALKYRIE_W.png' },
+  { id: 'srt', fileName: 'srt.png', path: 'images/schoolicon/School_Icon_SRT_W.png' },
+  { id: 'arius', fileName: 'arius.png', path: 'images/schoolicon/School_Icon_ARIUS_W.png' },
+]
 const LOCAL_AVATAR_MIME_BY_EXT: Readonly<Record<string, 'image/png' | 'image/jpeg' | 'image/webp'>> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -152,38 +171,49 @@ export function resolveAvatarsDir(ctx?: HostContextLike): string {
   return join(resolveStorageRoot(ctx), AVATARS_SUBDIR)
 }
 
-function getLocalAvatarMime(fileName: string): 'image/png' | 'image/jpeg' | 'image/webp' | undefined {
-  return LOCAL_AVATAR_MIME_BY_EXT[extname(fileName).toLowerCase()]
+export function resolveAcademiesDir(ctx?: HostContextLike): string {
+  return join(resolveStorageRoot(ctx), ACADEMIES_SUBDIR)
 }
 
-function validateLocalAvatarFileName(fileName: unknown): {
-  safeName: string
-  mimeType: 'image/png' | 'image/jpeg' | 'image/webp'
-} {
-  if (typeof fileName !== 'string') {
-    throw new ValidationError('avatar file name must be a string', 400)
+function isPngBuffer(buffer: Buffer): boolean {
+  if (buffer.byteLength < PNG_MAGIC.length) return false
+  for (let i = 0; i < PNG_MAGIC.length; i += 1) {
+    if (buffer[i] !== PNG_MAGIC[i]) return false
   }
-  const trimmed = fileName.trim()
-  if (
-    trimmed.length === 0 ||
-    trimmed.length > 180 ||
-    CONTROL_CHARS_RE.test(trimmed) ||
-    trimmed.includes('..') ||
-    trimmed.includes('/') ||
-    trimmed.includes('\\') ||
-    basename(trimmed) !== trimmed
-  ) {
-    throw new ValidationError('invalid avatar file name', 400)
-  }
-  const mimeType = getLocalAvatarMime(trimmed)
-  if (!mimeType) {
-    throw new ValidationError('unsupported avatar format (allowed: png, jpg, jpeg, webp)', 400)
-  }
-  return { safeName: trimmed, mimeType }
+  return true
 }
 
-export function listLocalAvatars(ctx?: HostContextLike): { dir: string; items: LocalAvatarFileEntry[] } {
-  const dir = resolveAvatarsDir(ctx)
+function writeBinaryAtomic(targetPath: string, data: Buffer): void {
+  const dir = resolve(targetPath, '..')
+  mkdirSync(dir, { recursive: true })
+  const tmp = `${targetPath}.${process.pid}.${Date.now()}.${++writeSeq}.tmp`
+  try {
+    writeFileSync(tmp, data)
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        renameSync(tmp, targetPath)
+        return
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException)?.code
+        if (code !== 'EPERM' && code !== 'EBUSY') throw err
+        if (attempt === 4) {
+          copyFileSync(tmp, targetPath)
+          rmSync(tmp, { force: true })
+          return
+        }
+      }
+    }
+  } catch (error) {
+    try {
+      rmSync(tmp, { force: true })
+    } catch {
+      // Ignore cleanup errors on failed write.
+    }
+    throw error
+  }
+}
+
+function listLocalImageDir(dir: string): { dir: string; items: LocalAvatarFileEntry[] } {
   try {
     mkdirSync(dir, { recursive: true })
   } catch {
@@ -225,9 +255,9 @@ export function listLocalAvatars(ctx?: HostContextLike): { dir: string; items: L
   }
 }
 
-export function readLocalAvatarFile(fileName: unknown, ctx?: HostContextLike): LocalAvatarFileData {
+function readLocalImageFile(baseDir: string, fileName: unknown): LocalAvatarFileData {
   const { safeName, mimeType } = validateLocalAvatarFileName(fileName)
-  const dir = resolve(resolveAvatarsDir(ctx))
+  const dir = resolve(baseDir)
   const target = resolve(dir, safeName)
   if (!target.startsWith(`${dir}${sep}`)) {
     throw new ValidationError('invalid avatar path', 400)
@@ -259,8 +289,7 @@ export function readLocalAvatarFile(fileName: unknown, ctx?: HostContextLike): L
   }
 }
 
-export function openAvatarsDir(ctx?: HostContextLike): { dir: string; opened: boolean } {
-  const dir = resolveAvatarsDir(ctx)
+function openDirInOs(dir: string): { dir: string; opened: boolean } {
   mkdirSync(dir, { recursive: true })
   if (process.env.DSH_MOMOTALK_NO_OPEN === '1') {
     return { dir, opened: false }
@@ -284,6 +313,168 @@ export function openAvatarsDir(ctx?: HostContextLike): { dir: string; opened: bo
     return { dir, opened: true }
   } catch {
     return { dir, opened: false }
+  }
+}
+
+function getLocalAvatarMime(fileName: string): 'image/png' | 'image/jpeg' | 'image/webp' | undefined {
+  return LOCAL_AVATAR_MIME_BY_EXT[extname(fileName).toLowerCase()]
+}
+
+function validateLocalAvatarFileName(fileName: unknown): {
+  safeName: string
+  mimeType: 'image/png' | 'image/jpeg' | 'image/webp'
+} {
+  if (typeof fileName !== 'string') {
+    throw new ValidationError('avatar file name must be a string', 400)
+  }
+  const trimmed = fileName.trim()
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > 180 ||
+    CONTROL_CHARS_RE.test(trimmed) ||
+    trimmed.includes('..') ||
+    trimmed.includes('/') ||
+    trimmed.includes('\\') ||
+    basename(trimmed) !== trimmed
+  ) {
+    throw new ValidationError('invalid avatar file name', 400)
+  }
+  const mimeType = getLocalAvatarMime(trimmed)
+  if (!mimeType) {
+    throw new ValidationError('unsupported avatar format (allowed: png, jpg, jpeg, webp)', 400)
+  }
+  return { safeName: trimmed, mimeType }
+}
+
+export function listLocalAvatars(ctx?: HostContextLike): { dir: string; items: LocalAvatarFileEntry[] } {
+  return listLocalImageDir(resolveAvatarsDir(ctx))
+}
+
+export function readLocalAvatarFile(fileName: unknown, ctx?: HostContextLike): LocalAvatarFileData {
+  return readLocalImageFile(resolveAvatarsDir(ctx), fileName)
+}
+
+export function openAvatarsDir(ctx?: HostContextLike): { dir: string; opened: boolean } {
+  return openDirInOs(resolveAvatarsDir(ctx))
+}
+
+export function listLocalAcademies(ctx?: HostContextLike): { dir: string; items: LocalAvatarFileEntry[] } {
+  return listLocalImageDir(resolveAcademiesDir(ctx))
+}
+
+export function readLocalAcademyFile(fileName: unknown, ctx?: HostContextLike): LocalAvatarFileData {
+  return readLocalImageFile(resolveAcademiesDir(ctx), fileName)
+}
+
+export function openAcademiesDir(ctx?: HostContextLike): { dir: string; opened: boolean } {
+  return openDirInOs(resolveAcademiesDir(ctx))
+}
+
+export interface SyncAcademiesOptions {
+  fetchImpl?: typeof fetch
+  force?: boolean
+  timeoutMs?: number
+}
+
+export interface SyncAcademiesResult {
+  dir: string
+  downloaded: string[]
+  skipped: string[]
+  failed: Array<{ id: string; fileName: string; error: string }>
+  items: LocalAvatarFileEntry[]
+}
+
+export async function syncCommunityAcademies(
+  ctx?: HostContextLike,
+  options: SyncAcademiesOptions = {},
+): Promise<SyncAcademiesResult> {
+  const dir = resolveAcademiesDir(ctx)
+  mkdirSync(dir, { recursive: true })
+  const fetchFn = options.fetchImpl ?? globalThis.fetch
+  const force = Boolean(options.force)
+  const timeoutMs =
+    typeof options.timeoutMs === 'number' && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
+      ? options.timeoutMs
+      : 12_000
+
+  const downloaded: string[] = []
+  const skipped: string[] = []
+  const failed: Array<{ id: string; fileName: string; error: string }> = []
+
+  const processItem = async (entry: { id: string; fileName: string; path: string }) => {
+    const targetPath = join(dir, entry.fileName)
+    if (!force) {
+      try {
+        const stat = statSync(targetPath)
+        if (stat.isFile() && stat.size > 0 && stat.size <= MAX_LOCAL_AVATAR_BYTES) {
+          skipped.push(entry.fileName)
+          return
+        }
+      } catch {
+        // Not downloaded yet.
+      }
+    }
+
+    if (typeof fetchFn !== 'function') {
+      failed.push({ id: entry.id, fileName: entry.fileName, error: 'fetch unavailable in host runtime' })
+      return
+    }
+
+    let lastError = 'all sources failed'
+    for (const base of COMMUNITY_ACADEMY_BASES) {
+      const url = `${base}${entry.path}`
+      try {
+        const signal =
+          typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+            ? AbortSignal.timeout(timeoutMs)
+            : undefined
+        const res = await fetchFn(url, {
+          method: 'GET',
+          headers: { 'user-agent': 'dsh-momotalk-ui/0.1.0' },
+          ...(signal ? { signal } : {}),
+        })
+        if (!res.ok) {
+          lastError = `HTTP ${res.status}`
+          continue
+        }
+        const arrayBuf = await res.arrayBuffer()
+        const buf = Buffer.from(arrayBuf)
+        if (buf.byteLength < 1 || buf.byteLength > MAX_LOCAL_AVATAR_BYTES) {
+          lastError = `invalid size (${buf.byteLength} bytes)`
+          continue
+        }
+        if (!isPngBuffer(buf)) {
+          lastError = 'response is not a valid PNG file'
+          continue
+        }
+        writeBinaryAtomic(targetPath, buf)
+        downloaded.push(entry.fileName)
+        return
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : String(err)
+      }
+    }
+
+    failed.push({ id: entry.id, fileName: entry.fileName, error: lastError })
+  }
+
+  const concurrency = 4
+  let cursor = 0
+  const workers = Array.from({ length: Math.min(concurrency, COMMUNITY_ACADEMY_SOURCES.length) }, async () => {
+    while (cursor < COMMUNITY_ACADEMY_SOURCES.length) {
+      const entry = COMMUNITY_ACADEMY_SOURCES[cursor]
+      cursor += 1
+      await processItem(entry)
+    }
+  })
+  await Promise.all(workers)
+
+  return {
+    dir,
+    downloaded,
+    skipped,
+    failed,
+    items: listLocalAcademies(ctx).items,
   }
 }
 
@@ -528,6 +719,20 @@ function sanitizeCharacterProfile(key: string, profile: unknown): WorkspaceChara
     }
   }
   if (
+    Object.hasOwn(profile, 'academyIcon') &&
+    profile.academyIcon !== undefined &&
+    profile.academyIcon !== null
+  ) {
+    if (typeof profile.academyIcon !== 'string') {
+      throw new ValidationError('academyIcon must be a string')
+    }
+    const trimmed = profile.academyIcon.trim()
+    if (trimmed.length > 0) {
+      const { safeName } = validateLocalAvatarFileName(trimmed)
+      sanitized.academyIcon = safeName
+    }
+  }
+  if (
     Object.hasOwn(profile, 'watermarkDataUrl') &&
     profile.watermarkDataUrl !== undefined &&
     profile.watermarkDataUrl !== null
@@ -685,6 +890,7 @@ export function createStorage(ctx?: HostContextLike) {
   return {
     rootDir: () => resolveStorageRoot(ctx),
     avatarsDir: () => resolveAvatarsDir(ctx),
+    academiesDir: () => resolveAcademiesDir(ctx),
     readState: () => readState(ctx),
     writeConfig: (patch: unknown) => writeConfig(patch, ctx),
     upsertCharacter: (workspaceKey: unknown, profile: unknown) => upsertCharacter(workspaceKey, profile, ctx),
@@ -692,5 +898,9 @@ export function createStorage(ctx?: HostContextLike) {
     listLocalAvatars: () => listLocalAvatars(ctx),
     readLocalAvatarFile: (fileName: unknown) => readLocalAvatarFile(fileName, ctx),
     openAvatarsDir: () => openAvatarsDir(ctx),
+    listLocalAcademies: () => listLocalAcademies(ctx),
+    readLocalAcademyFile: (fileName: unknown) => readLocalAcademyFile(fileName, ctx),
+    openAcademiesDir: () => openAcademiesDir(ctx),
+    syncCommunityAcademies: (options?: SyncAcademiesOptions) => syncCommunityAcademies(ctx, options),
   }
 }

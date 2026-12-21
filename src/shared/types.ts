@@ -55,6 +55,7 @@ export interface WorkspaceCharacterProfile {
   patternIndex?: number
   avatarDataUrl?: string
   avatarFile?: string
+  academyIcon?: string
   watermarkDataUrl?: string
 }
 
@@ -87,4 +88,24 @@ export interface LocalAvatarLibraryItem {
 export interface LocalAvatarLibraryResponse {
   dir: string
   items: LocalAvatarLibraryItem[]
+}
+
+export interface LocalAcademyLibraryItem {
+  fileName: string
+  label: string
+  url: string
+  bytes: number
+}
+
+export interface LocalAcademyLibraryResponse {
+  dir: string
+  items: LocalAcademyLibraryItem[]
+}
+
+export interface SyncAcademiesResponse {
+  dir: string
+  downloaded: string[]
+  skipped: string[]
+  failed: Array<{ id: string; fileName: string; error: string }>
+  items: LocalAcademyLibraryItem[]
 }

@@ -1,24 +1,16 @@
 export const chatCss = `
 /* ==========================================================================
-   CHAT CANVAS (Shittim Chest static architectural texture + watermark anchor)
+   CHAT CANVAS (Clean solid MomoTalk / Shittim Chest backdrop + watermark anchor)
    ========================================================================== */
 body[data-dsh-momotalk] [data-slot="main.conversation"] {
   position: relative;
   isolation: isolate;
   background-color: var(--mt-canvas-bg);
-  background-image:
-    radial-gradient(rgba(74, 138, 202, 0.085) 1px, transparent 1px),
-    repeating-linear-gradient(-45deg, rgba(74, 138, 202, 0.036) 0 14px, transparent 14px 28px);
-  background-size: 24px 24px, 100% 100%;
   color: var(--mt-text-primary);
 }
 
 body[data-dsh-momotalk][data-mt-theme="schale-night"] [data-slot="main.conversation"] {
   background-color: var(--mt-canvas-bg);
-  background-image:
-    radial-gradient(rgba(148, 176, 218, 0.08) 1px, transparent 1px),
-    repeating-linear-gradient(-45deg, rgba(148, 176, 218, 0.032) 0 14px, transparent 14px 28px);
-  background-size: 24px 24px, 100% 100%;
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-content-phase]:not([data-content-phase="hero"]) {
@@ -175,6 +167,7 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-student-avatar {
   box-shadow: 0 0 0 1.5px rgba(251, 144, 167, 0.50);
   background: var(--mt-card-bg);
   box-sizing: border-box;
+  --mt-avatar-pad: 6px;
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-student-meta,
@@ -259,6 +252,7 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation
     position: static;
     width: 32px;
     height: 32px;
+    --mt-avatar-pad: 4px;
   }
 
   body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] {
@@ -952,7 +946,7 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-plan-review-key] >
   display: inline-flex;
   align-items: center;
   padding: 2px 9px;
-  border-radius: 4px;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.22);
   border: 1px solid rgba(255, 255, 255, 0.54);
   color: #FFFFFF;
@@ -961,8 +955,7 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-plan-review-key] >
   font-weight: 800;
   letter-spacing: 0.07em;
   line-height: 15px;
-  transform: skewX(-12deg);
-  box-shadow: 2px 2px 0 rgba(45, 55, 72, 0.16);
+  box-shadow: 0 2px 0 rgba(45, 55, 72, 0.16);
   margin-right: 8px;
   flex: none;
 }

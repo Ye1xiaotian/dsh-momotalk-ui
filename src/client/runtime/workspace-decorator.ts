@@ -94,6 +94,8 @@ function ensureDecoratorElement(
   bio: string,
   avatarUri: string,
   avatarFallback: string,
+  isAcademyEmblem: boolean,
+  badgeColor: string | undefined,
   onEdit: (key: string) => void,
 ): void {
   let decorator = row.querySelector<HTMLElement>(`:scope > .${DECORATOR_CLASS}[${QUIET_ATTR}]`)
@@ -144,6 +146,8 @@ function ensureDecoratorElement(
       const fb = avatarEl.dataset.mtFallbackSrc
       if (fb) {
         avatarEl.dataset.mtFallbackApplied = 'true'
+        avatarEl.removeAttribute('data-mt-avatar-kind')
+        avatarEl.style.removeProperty('--mt-avatar-badge-bg')
         avatarEl.setAttribute('src', fb)
       }
     })
@@ -214,12 +218,26 @@ function ensureDecoratorElement(
   }
   if (avatarEl) {
     avatarEl.dataset.mtFallbackSrc = avatarFallback
-    if (avatarEl.dataset.mtExpectedSrc !== avatarUri) {
+    const srcChanged = avatarEl.dataset.mtExpectedSrc !== avatarUri
+    if (srcChanged) {
       avatarEl.dataset.mtExpectedSrc = avatarUri
       avatarEl.dataset.mtFallbackApplied = 'false'
       if (avatarEl.getAttribute('src') !== avatarUri) {
         avatarEl.setAttribute('src', avatarUri)
       }
+    }
+    if (isAcademyEmblem && avatarEl.dataset.mtFallbackApplied !== 'true') {
+      if (avatarEl.getAttribute('data-mt-avatar-kind') !== 'academy') {
+        avatarEl.setAttribute('data-mt-avatar-kind', 'academy')
+      }
+      if (badgeColor) {
+        avatarEl.style.setProperty('--mt-avatar-badge-bg', badgeColor)
+      } else {
+        avatarEl.style.removeProperty('--mt-avatar-badge-bg')
+      }
+    } else if (avatarEl.hasAttribute('data-mt-avatar-kind') || avatarEl.style.getPropertyValue('--mt-avatar-badge-bg')) {
+      avatarEl.removeAttribute('data-mt-avatar-kind')
+      avatarEl.style.removeProperty('--mt-avatar-badge-bg')
     }
   }
   if (nameEl && nameEl.textContent !== displayName) {
@@ -364,6 +382,8 @@ export function decorateWorkspaces(store: MomoTalkStoreController): void {
       bio,
       resolvedAvatar.primary,
       resolvedAvatar.fallback,
+      resolvedAvatar.isAcademyEmblem,
+      resolvedAvatar.badgeColor,
       store.openCharacterEditor,
     )
   }

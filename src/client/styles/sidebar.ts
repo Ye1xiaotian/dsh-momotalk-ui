@@ -481,7 +481,7 @@ body[data-dsh-momotalk][data-mt-rail="compact"] [data-mt-part="app-frame"]:not([
 
 /* ==========================================================================
    STUDENT CONTACT DOSSIER CARDS ([data-row-key^="workspace:"])
-   Modular floating cards with 3px left accent strip, top bevel, zero blur.
+   Clean flat 2D MomoTalk cards with 3px left accent strip, zero blur.
    ========================================================================== */
 body[data-dsh-momotalk] [data-row-key^="workspace:"] {
   position: relative;
@@ -494,12 +494,12 @@ body[data-dsh-momotalk] [data-row-key^="workspace:"] {
   border: 1px solid var(--mt-border) !important;
   border-left: 3px solid var(--mt-ws-idle-rail, transparent) !important;
   gap: 8px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 0 rgba(76, 91, 112, 0.08) !important;
+  box-shadow: 0 1px 0 rgba(76, 91, 112, 0.08) !important;
   transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard);
 }
 
 body[data-dsh-momotalk][data-mt-theme="schale-night"] [data-row-key^="workspace:"] {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 rgba(4, 8, 16, 0.36) !important;
+  box-shadow: 0 1px 0 rgba(4, 8, 16, 0.36) !important;
 }
 
 body[data-dsh-momotalk] [data-row-key^="workspace:"]:hover {
@@ -518,11 +518,11 @@ body[data-dsh-momotalk] [data-row-key^="workspace:"][data-mt-active="true"] {
   background: var(--mt-ws-active-bg, var(--mt-selected-bg));
   border-color: var(--mt-accent-border, var(--mt-selected-border)) !important;
   border-left: 3px solid var(--mt-accent-primary, var(--mt-coral)) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), var(--mt-ws-active-shadow, 0 2px 0 var(--mt-accent-cel)) !important;
+  box-shadow: var(--mt-ws-active-shadow, 0 2px 0 var(--mt-accent-cel)) !important;
 }
 
 body[data-dsh-momotalk][data-mt-theme="schale-night"] [data-row-key^="workspace:"][data-mt-active="true"] {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--mt-ws-active-shadow, 0 2px 0 rgba(4, 8, 16, 0.54)) !important;
+  box-shadow: var(--mt-ws-active-shadow, 0 2px 0 rgba(4, 8, 16, 0.54)) !important;
 }
 
 body[data-dsh-momotalk] [data-row-key^="workspace:"][data-mt-active="true"] .mt-ws-avatar {
@@ -560,6 +560,8 @@ body[data-dsh-momotalk] .mt-ws-avatar {
   border: none !important;
   box-shadow: 0 0 0 1.5px rgba(76, 91, 112, 0.14);
   background: transparent !important;
+  box-sizing: border-box;
+  --mt-avatar-pad: 5px;
 }
 
 body[data-dsh-momotalk] .mt-ws-status-dot {
@@ -613,20 +615,17 @@ body[data-dsh-momotalk] .mt-ws-name {
   white-space: nowrap;
 }
 
-/* Blue Archive -10deg Parallelogram Club Badge (pseudo-element skewed, text stays razor-sharp) */
+/* Clean Rounded MomoTalk Club Badge */
 body[data-dsh-momotalk] .mt-ws-club {
-  position: relative;
-  z-index: 0;
-  isolation: isolate;
   display: inline-block;
   vertical-align: middle;
   flex: none;
   max-width: 96px;
-  padding: 0 8px;
+  padding: 0 6px;
   box-sizing: border-box;
-  border-radius: 0;
-  background: transparent;
-  border: none;
+  border-radius: 4px;
+  background: var(--mt-ws-club-bg, var(--mt-badge-bg));
+  border: 1px solid var(--mt-ws-club-border, var(--mt-badge-border));
   color: var(--mt-ws-club-text, var(--mt-badge-text));
   font-size: 10px;
   font-weight: 700;
@@ -634,18 +633,6 @@ body[data-dsh-momotalk] .mt-ws-club {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-body[data-dsh-momotalk] .mt-ws-club::before {
-  content: "";
-  position: absolute;
-  inset: 0 2px;
-  z-index: -1;
-  border-radius: 3px;
-  background: var(--mt-ws-club-bg, var(--mt-badge-bg));
-  border: 1px solid var(--mt-ws-club-border, var(--mt-badge-border));
-  transform: skewX(-10deg);
-  pointer-events: none;
 }
 
 body[data-dsh-momotalk] .mt-ws-club[hidden] {

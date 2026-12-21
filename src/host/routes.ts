@@ -14,6 +14,10 @@ const CHARACTERS_PATH = `/${API_BASE}/characters`
 const AVATARS_PATH = `/${API_BASE}/avatars`
 const AVATAR_FILE_PATH = `/${API_BASE}/avatars/file`
 const AVATARS_OPEN_DIR_PATH = `/${API_BASE}/avatars/open-dir`
+const ACADEMIES_PATH = `/${API_BASE}/academies`
+const ACADEMY_FILE_PATH = `/${API_BASE}/academies/file`
+const ACADEMIES_OPEN_DIR_PATH = `/${API_BASE}/academies/open-dir`
+const ACADEMIES_SYNC_PATH = `/${API_BASE}/academies/sync`
 
 function isLoopbackPeer(address: unknown): boolean {
   if (typeof address !== 'string') return false
@@ -251,6 +255,82 @@ export function registerRoutes(ctx: HostContextLike, scope: HostScopeLike): (() 
     register('avatars-open-dir', AVATARS_OPEN_DIR_PATH, ['POST'], (_req, res) => {
       const result = storage.openAvatarsDir()
       sendJson(res, 200, { ok: true, ...result })
+    })
+
+    register('academies', ACADEMIES_PATH, ['GET', 'HEAD'], (req, res) => {
+      const { dir, items } = storage.listLocalAcademies()
+      sendJson(
+        res,
+        200,
+        {
+          ok: true,
+          dir,
+          items: items.map((item) => ({
+            fileName: item.fileName,
+            label: item.label,
+            bytes: item.bytes,
+            url: `${ACADEMY_FILE_PATH}?name=${encodeURIComponent(item.fileName)}`,
+          })),
+        },
+        req.method,
+      )
+    })
+
+    register('academy-file', ACADEMY_FILE_PATH, ['GET', 'HEAD'], async (req, res) => {
+      const params = new URL(req.url ?? '/', 'http://local').searchParams
+      const name = params.get('name')
+      const file = storage.readLocalAcademyFile(name)
+      res.writeHead(200, {
+        'content-type': file.mimeType,
+        'content-length': String(file.buffer.byteLength),
+        'cache-control': 'private, max-age=300',
+        'x-content-type-options': 'nosniff',
+      })
+      res.end(req.method === 'HEAD' ? undefined : file.buffer)
+    })
+
+    register('academies-open-dir', ACADEMIES_OPEN_DIR_PATH, ['POST'], (_req, res) => {
+      const result = storage.openAcademiesDir()
+      sendJson(res, 200, { ok: true, ...result })
+    })
+
+    register('academies-sync', ACADEMIES_SYNC_PATH, ['POST'], async (req, res) => {
+      let force = false
+      const read = await readBoundedBody(req, MAX_BODY_BYTES)
+      if (!read.ok) {
+        if (read.reason === 'overflow') {
+          res.once?.('finish', () => req.destroy?.())
+          sendJson(res, 413, { ok: false, error: 'request body too large' })
+        } else if (!res.headersSent) {
+          sendJson(res, 400, { ok: false, error: 'request body unreadable' })
+        }
+        return
+      }
+      if (read.body.byteLength > 0) {
+        try {
+          const parsed: unknown = JSON.parse(read.body.toString('utf8'))
+          if (isPlainObject(parsed) && typeof parsed.force === 'boolean') {
+            force = parsed.force
+          }
+        } catch {
+          sendJson(res, 400, { ok: false, error: 'request body is not JSON' })
+          return
+        }
+      }
+      const result = await storage.syncCommunityAcademies({ force })
+      sendJson(res, 200, {
+        ok: true,
+        dir: result.dir,
+        downloaded: result.downloaded,
+        skipped: result.skipped,
+        failed: result.failed,
+        items: result.items.map((item) => ({
+          fileName: item.fileName,
+          label: item.label,
+          bytes: item.bytes,
+          url: `${ACADEMY_FILE_PATH}?name=${encodeURIComponent(item.fileName)}`,
+        })),
+      })
     })
 
     return () => {

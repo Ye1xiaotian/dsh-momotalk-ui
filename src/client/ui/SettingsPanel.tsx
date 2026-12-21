@@ -11,7 +11,7 @@ import type {
   ThemeMode,
   UserBubbleColor,
 } from '../../shared/types.ts'
-import { openLocalAvatarsDir } from '../runtime/api.ts'
+import { openLocalAcademiesDir, openLocalAvatarsDir } from '../runtime/api.ts'
 import { playMomoTalkChime } from '../runtime/sound.ts'
 
 export interface SettingsPanelProps {
@@ -26,7 +26,7 @@ interface WorkspaceDirectoryEntry {
 
 const THEME_OPTIONS: ReadonlyArray<{ value: ThemeMode; label: string; desc: string }> = [
   { value: 'daylight', label: 'MomoTalk Daylight 经典浅色（推荐）', desc: '经典 MomoTalk 桃粉 + 明亮白底' },
-  { value: 'schale-night', label: 'Schale Night 深色护眼', desc: '夏莱夜间模式，低眩光深海军蓝' },
+  { value: 'schale-night', label: 'Schale Night 深色护眼', desc: '沙勒夜间模式，低眩光深海军蓝' },
   { value: 'auto', label: '跟随 DeepSeek Harness 系统明暗', desc: '自动同步 DeepSeek Harness 浅色 / 深色模式' },
 ]
 
@@ -35,7 +35,7 @@ const ACADEMY_ACCENT_OPTIONS: ReadonlyArray<{
   label: string
   swatch: string
 }> = [
-  { value: 'schale', label: '夏莱青蓝', swatch: '#4A9FD8' },
+  { value: 'schale', label: '沙勒青蓝', swatch: '#4A9FD8' },
   { value: 'millennium', label: '千年科技蓝', swatch: '#2F86EB' },
   { value: 'trinity', label: '圣三一暖金', swatch: '#D9962B' },
   { value: 'abydos', label: '阿拜多斯晴青', swatch: '#28B5B5' },
@@ -291,6 +291,7 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
   const [pendingAction, setPendingAction] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   const [dirNotice, setDirNotice] = useState<string | null>(null)
+  const [academyNotice, setAcademyNotice] = useState<string | null>(null)
 
   const { config, characters, peerSkinStatus, knownWorkspaces, loading, error } = snapshot
   const normalizedAssistantBubble: AssistantBubbleMode =
@@ -954,10 +955,56 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
             >
               {pendingAction === 'openAvatarsDir' ? '打开中…' : '📂 打开头像目录'}
             </button>
+            <button
+              type="button"
+              className="mt-settings-btn"
+              disabled={pendingAction === 'syncAcademies'}
+              style={isSkinActive ? undefined : fallbackBtnStyle}
+              onClick={() =>
+                void runAction('syncAcademies', async () => {
+                  const res = await store.syncAcademyLibrary()
+                  const readyCount = res.items.length
+                  const failNote =
+                    res.failed.length > 0 ? `，${res.failed.length} 枚失败（可重试或手动放入目录）` : ''
+                  setAcademyNotice(
+                    `已就绪 ${readyCount} 枚学院校徽（新增 ${res.downloaded.length}，跳过 ${res.skipped.length}）${failNote}`,
+                  )
+                })
+              }
+            >
+              {pendingAction === 'syncAcademies' ? '导入中…' : '⬇ 导入原版学院校徽（SchaleDB）'}
+            </button>
+            <button
+              type="button"
+              className="mt-settings-btn"
+              disabled={pendingAction === 'openAcademiesDir'}
+              style={isSkinActive ? undefined : fallbackBtnStyle}
+              onClick={() =>
+                void runAction('openAcademiesDir', async () => {
+                  const res = await openLocalAcademiesDir()
+                  setAcademyNotice(
+                    res.opened
+                      ? `已打开学院图标目录：${res.dir}`
+                      : `学院图标目录：${res.dir || '~/.dsh/dsh-momotalk-ui/academies/'}`,
+                  )
+                })
+              }
+            >
+              {pendingAction === 'openAcademiesDir' ? '打开中…' : '🏫 打开学院目录'}
+            </button>
             {dirNotice ? (
               <span style={{ ...mutedStyle, fontSize: 11.5 }}>{dirNotice}</span>
             ) : null}
           </div>
+          <div style={{ ...mutedStyle, fontSize: 11.5 }}>
+            学院校徽仅在你点击「导入」时从第三方社区图库 SchaleDB 拉取到本机{' '}
+            <code>~/.dsh/dsh-momotalk-ui/academies/</code>（默认绝不静默联网，仓库零原作素材）；断网时也可手动放入 PNG / WebP。
+          </div>
+          {academyNotice ? (
+            <div style={{ ...mutedStyle, fontSize: 11.5, color: 'var(--mt-accent-strong, var(--mt-coral-strong))' }}>
+              {academyNotice}
+            </div>
+          ) : null}
 
           <div
             className="mt-settings-toggle-item"
@@ -1108,7 +1155,7 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
         </div>
 
         <p className="mt-settings-note" style={mutedStyle}>
-          说明：默认使用确定性基沃托斯几何头像；推荐在「编辑」弹窗中上传你喜欢的图片、直接 <code>Ctrl+V</code> 粘贴截图、拖入预览区，或将高清 PNG/JPEG/WebP 放入 <code>~/.dsh/dsh-momotalk-ui/avatars/</code> 从本地图库一键选取。
+          说明：默认使用干净字母占位图标；可点击上方一键导入原版学院校徽到 <code>~/.dsh/dsh-momotalk-ui/academies/</code>，也可在「编辑」弹窗中上传自定义图片、直接 <code>Ctrl+V</code> 粘贴截图、拖入预览区，或将高清 PNG/JPEG/WebP 放入 <code>~/.dsh/dsh-momotalk-ui/avatars/</code> 从本地图库一键选取。
         </p>
 
         {directoryEntries.length === 0 ? (
@@ -1158,25 +1205,42 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
                     }
                   >
                   <img
+                    key={resolvedAvatar.primary}
                     className="mt-settings-char-avatar"
                     src={resolvedAvatar.primary}
                     alt={displayName}
                     width={40}
                     height={40}
+                    data-mt-avatar-kind={resolvedAvatar.isAcademyEmblem ? 'academy' : undefined}
                     onError={(event) => {
                       const img = event.currentTarget
                       if (img.dataset.mtFallbackApplied === 'true') return
                       img.dataset.mtFallbackApplied = 'true'
+                      img.removeAttribute('data-mt-avatar-kind')
+                      img.style.removeProperty('--mt-avatar-badge-bg')
                       img.src = resolvedAvatar.fallback
                     }}
-                    style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 999,
-                      flexShrink: 0,
-                      objectFit: 'cover',
-                      border: '1px solid rgba(128, 128, 128, 0.2)',
-                    }}
+                    style={
+                      isSkinActive
+                        ? resolvedAvatar.isAcademyEmblem && resolvedAvatar.badgeColor
+                          ? ({ '--mt-avatar-badge-bg': resolvedAvatar.badgeColor } as CSSProperties)
+                          : undefined
+                        : ({
+                            width: 40,
+                            height: 40,
+                            borderRadius: 999,
+                            flexShrink: 0,
+                            boxSizing: 'border-box',
+                            objectFit: resolvedAvatar.isAcademyEmblem ? 'contain' : 'cover',
+                            ...(resolvedAvatar.isAcademyEmblem
+                              ? {
+                                  backgroundColor: resolvedAvatar.badgeColor || '#4A8ACA',
+                                  padding: 6,
+                                }
+                              : {}),
+                            border: '1px solid rgba(128, 128, 128, 0.2)',
+                          } as CSSProperties)
+                    }
                   />
                   <div className="mt-settings-char-info" style={{ flex: 1, minWidth: 0 }}>
                     <div

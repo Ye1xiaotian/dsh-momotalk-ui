@@ -10,11 +10,15 @@ import { BOOT_SPLASH_MARKER, buildBootSplashInjections } from '../src/host/boot-
 import { registerRoutes } from '../src/host/routes.ts'
 import {
   deleteCharacter,
+  listLocalAcademies,
   listLocalAvatars,
+  readLocalAcademyFile,
   readLocalAvatarFile,
   readState,
+  resolveAcademiesDir,
   resolveAvatarsDir,
   resolveStorageRoot,
+  syncCommunityAcademies,
   upsertCharacter,
   ValidationError,
   writeConfig,
@@ -606,7 +610,7 @@ describe('host routes, settings, and plugin apply', () => {
 
     // 10. Clean teardown via disposers
     for (const cleanup of cleanups) cleanup()
-    assert.equal(disposedCount, 6)
+    assert.equal(disposedCount, 10)
     assert.equal(routes.size, 0)
   })
 
@@ -623,7 +627,7 @@ describe('host routes, settings, and plugin apply', () => {
         },
       },
     )
-    assert.equal(registered.length, 6)
+    assert.equal(registered.length, 10)
     assert.equal(typeof dispose, 'function')
     dispose()
     assert.equal(registered.length, 0)
@@ -1027,6 +1031,140 @@ describe('SCHALE Terminal contract: academyAccent, watermarkEnabled, greeting, w
         await res.waitFinish()
         assert.equal(res.status, 413)
       }
+    } finally {
+      dispose?.()
+    }
+  })
+})
+
+describe('local academies library and community sync', () => {
+  const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01])
+
+  it('validates academyIcon field on character profiles and blocks unsafe names/SVG', () => {
+    const saved = upsertCharacter('ws:acad', { academyIcon: 'trinity.png' })
+    assert.equal(saved['ws:acad'].academyIcon, 'trinity.png')
+
+    assert.throws(() => upsertCharacter('ws:acad-bad1', { academyIcon: '../state.json' }), ValidationError)
+    assert.throws(() => upsertCharacter('ws:acad-bad2', { academyIcon: 'hack.svg' }), ValidationError)
+    assert.throws(() => upsertCharacter('ws:acad-bad3', { academyIcon: 'a/b.png' }), ValidationError)
+
+    const cleared = upsertCharacter('ws:acad', { academyIcon: '' })
+    assert.equal(Object.hasOwn(cleared['ws:acad'], 'academyIcon'), false)
+  })
+
+  it('syncs PNGs with fallback mirror, skips existing files, and rejects non-PNG responses', async () => {
+    const seenUrls = []
+    const first = await syncCommunityAcademies(undefined, {
+      fetchImpl: async (url) => {
+        seenUrls.push(String(url))
+        if (String(url).startsWith('https://schaledb.com/') && String(url).includes('schale.png')) {
+          return new Response('not found', { status: 404 })
+        }
+        if (String(url).includes('ARIUS')) {
+          return new Response(Buffer.from('not-a-png'), { status: 200 })
+        }
+        return new Response(pngBytes, { status: 200 })
+      },
+    })
+
+    assert.ok(seenUrls.some((u) => u.startsWith('https://raw.githubusercontent.com/SchaleDB/SchaleDB/main/images/schale.png')))
+    assert.equal(first.downloaded.length, 10)
+    assert.equal(first.failed.length, 1)
+    assert.equal(first.failed[0].id, 'arius')
+    assert.equal(first.items.length, 10)
+
+    const readBack = readLocalAcademyFile('schale.png')
+    assert.equal(readBack.mimeType, 'image/png')
+    assert.deepEqual(readBack.buffer, pngBytes)
+
+    // Existing valid files are skipped on subsequent non-forced sync
+    const second = await syncCommunityAcademies(undefined, {
+      fetchImpl: async (url) => {
+        if (String(url).includes('ARIUS')) {
+          return new Response(pngBytes, { status: 200 })
+        }
+        throw new Error('should not re-fetch existing file')
+      },
+    })
+    assert.equal(second.skipped.length, 10)
+    assert.deepEqual(second.downloaded, ['arius.png'])
+    assert.equal(second.failed.length, 0)
+    assert.equal(listLocalAcademies().items.length, 11)
+  })
+
+  it('serves academies routes with loopback/method/traversal guards', async () => {
+    const routes = new Map()
+    const dispose = registerRoutes(
+      {},
+      {
+        webServer: {
+          register(route) {
+            routes.set(route.path, route)
+            return () => routes.delete(route.path)
+          },
+        },
+      },
+    )
+    try {
+      const listRoute = routes.get(`/${API_BASE}/academies`)
+      const fileRoute = routes.get(`/${API_BASE}/academies/file`)
+      const openDirRoute = routes.get(`/${API_BASE}/academies/open-dir`)
+      const syncRoute = routes.get(`/${API_BASE}/academies/sync`)
+      assert.ok(listRoute && fileRoute && openDirRoute && syncRoute)
+
+      const dir = resolveAcademiesDir()
+      listLocalAcademies()
+      writeFileSync(join(dir, 'millennium.png'), pngBytes)
+
+      const resList = createMockResponse()
+      listRoute.handler(createMockRequest({ method: 'GET', url: `/${API_BASE}/academies` }), resList)
+      await resList.waitFinish()
+      assert.equal(resList.status, 200)
+      assert.equal(resList.json().items[0].fileName, 'millennium.png')
+      assert.ok(resList.json().items[0].url.includes('/academies/file?name=millennium.png'))
+
+      const resFile = createMockResponse()
+      fileRoute.handler(
+        createMockRequest({ method: 'GET', url: `/${API_BASE}/academies/file?name=millennium.png` }),
+        resFile,
+      )
+      await resFile.waitFinish()
+      assert.equal(resFile.status, 200)
+      assert.equal(resFile.headers['content-type'], 'image/png')
+      assert.equal(resFile.headers['x-content-type-options'], 'nosniff')
+      assert.deepEqual(resFile.buffer(), pngBytes)
+
+      const resTraversal = createMockResponse()
+      fileRoute.handler(
+        createMockRequest({ method: 'GET', url: `/${API_BASE}/academies/file?name=..%2Fstate.json` }),
+        resTraversal,
+      )
+      await resTraversal.waitFinish()
+      assert.equal(resTraversal.status, 400)
+
+      const resOpen = createMockResponse()
+      openDirRoute.handler(createMockRequest({ method: 'POST', url: `/${API_BASE}/academies/open-dir` }), resOpen)
+      await resOpen.waitFinish()
+      assert.equal(resOpen.status, 200)
+      assert.equal(resOpen.json().dir, dir)
+      assert.equal(resOpen.json().opened, false)
+
+      const resSyncRemote = createMockResponse()
+      syncRoute.handler(
+        createMockRequest({
+          method: 'POST',
+          url: `/${API_BASE}/academies/sync`,
+          remoteAddress: '10.0.0.5',
+        }),
+        resSyncRemote,
+      )
+      await resSyncRemote.waitFinish()
+      assert.equal(resSyncRemote.status, 403)
+
+      const resSyncGet = createMockResponse()
+      syncRoute.handler(createMockRequest({ method: 'GET', url: `/${API_BASE}/academies/sync` }), resSyncGet)
+      await resSyncGet.waitFinish()
+      assert.equal(resSyncGet.status, 405)
     } finally {
       dispose?.()
     }

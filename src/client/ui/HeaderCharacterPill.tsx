@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { CSSProperties } from 'react'
 import type { MomoTalkRuntimeStore } from '../../shared/client-contract.ts'
 
 export interface HeaderCharacterPillProps {
@@ -32,16 +33,25 @@ export function HeaderCharacterPill({ store }: HeaderCharacterPillProps) {
         <span className="mt-header-pill-lead">
           <span className="mt-header-pill-unskew">
             <img
+              key={resolvedAvatar.primary}
               className="mt-header-pill-avatar"
               src={resolvedAvatar.primary}
               alt=""
               aria-hidden="true"
               width={20}
               height={20}
+              data-mt-avatar-kind={resolvedAvatar.isAcademyEmblem ? 'academy' : undefined}
+              style={
+                resolvedAvatar.isAcademyEmblem && resolvedAvatar.badgeColor
+                  ? ({ '--mt-avatar-badge-bg': resolvedAvatar.badgeColor } as CSSProperties)
+                  : undefined
+              }
               onError={(event) => {
                 const img = event.currentTarget
                 if (img.dataset.mtFallbackApplied === 'true') return
                 img.dataset.mtFallbackApplied = 'true'
+                img.removeAttribute('data-mt-avatar-kind')
+                img.style.removeProperty('--mt-avatar-badge-bg')
                 img.src = resolvedAvatar.fallback
               }}
             />

@@ -108,13 +108,13 @@ body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) select:focus {
 }
 
 /* Dialog & Sub-page Tablists (智能体/插件/设置内页标签栏) */
-body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tablist"],
-body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tablist"] {
+body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tablist"]:not(:has(> [aria-hidden="true"])),
+body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tablist"]:not(:has(> [aria-hidden="true"])) {
   gap: 6px;
 }
 
-body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tab"],
-body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tab"] {
+body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tablist"]:not(:has(> [aria-hidden="true"])) [role="tab"],
+body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tablist"]:not(:has(> [aria-hidden="true"])) [role="tab"] {
   border-radius: 999px;
   padding: 5px 14px;
   border: 1.5px solid transparent;
@@ -123,18 +123,56 @@ body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [rol
   transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), box-shadow var(--mt-dur-fast) var(--mt-ease-standard);
 }
 
-body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tab"]:hover,
-body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tab"]:hover {
+body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tablist"]:not(:has(> [aria-hidden="true"])) [role="tab"]:hover,
+body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tablist"]:not(:has(> [aria-hidden="true"])) [role="tab"]:hover {
   background: var(--mt-row-hover);
   color: var(--mt-text-primary);
 }
 
-body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tab"][aria-selected="true"],
-body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tab"][aria-selected="true"] {
+body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tablist"]:not(:has(> [aria-hidden="true"])) [role="tab"][aria-selected="true"],
+body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tablist"]:not(:has(> [aria-hidden="true"])) [role="tab"][aria-selected="true"] {
   background: var(--mt-accent-soft, var(--mt-selected-bg));
   color: var(--mt-accent-strong, var(--mt-coral-strong));
   border-color: var(--mt-accent-border, var(--mt-selected-border));
   box-shadow: 0 2px 0 var(--mt-accent-cel, rgba(251, 144, 167, 0.20));
+}
+
+/* Segmented Tabs / Segmented Controls with sliding [aria-hidden="true"] indicator */
+body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tablist"]:has(> [aria-hidden="true"]),
+body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tablist"]:has(> [aria-hidden="true"]) {
+  background: var(--mt-subtle-bg);
+  box-shadow: inset 0 0 0 1px var(--mt-border);
+}
+
+body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tablist"]:has(> [aria-hidden="true"]) > [aria-hidden="true"],
+body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tablist"]:has(> [aria-hidden="true"]) > [aria-hidden="true"] {
+  background: var(--mt-accent-soft, var(--mt-selected-bg));
+  border: 1.5px solid var(--mt-accent-border, var(--mt-selected-border));
+  box-shadow: 0 1px 0 var(--mt-accent-cel, rgba(74, 159, 216, 0.18));
+}
+
+body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tablist"]:has(> [aria-hidden="true"]) [role="tab"],
+body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tablist"]:has(> [aria-hidden="true"]) [role="tab"] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  font-weight: 600;
+  color: var(--mt-text-secondary);
+}
+
+body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tablist"]:has(> [aria-hidden="true"]) [role="tab"]:hover,
+body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tablist"]:has(> [aria-hidden="true"]) [role="tab"]:hover {
+  background: transparent;
+  color: var(--mt-text-primary);
+}
+
+body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card) [role="tablist"]:has(> [aria-hidden="true"]) [role="tab"][aria-selected="true"],
+body[data-dsh-momotalk] [data-mt-part="center-col"][data-mt-subpage="true"] [role="tablist"]:has(> [aria-hidden="true"]) [role="tab"][aria-selected="true"] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--mt-accent-strong, var(--mt-coral-strong));
+  font-weight: 700;
 }
 
 /* Non-conversation sub-pages (插件管理、插件市场、自动化任务、设置页 — non-destructive for canvas plugins) */

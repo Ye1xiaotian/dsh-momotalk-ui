@@ -85,14 +85,6 @@ export const motionCss = `
   65% { opacity: 1; transform: translateY(-1px) scale(1.005); }
   100% { opacity: 1; transform: none; }
 }
-@keyframes mt-hero-reticle-tl-in {
-  from { opacity: 0; transform: translate(-6px, -6px); }
-  to { opacity: 0.72; transform: none; }
-}
-@keyframes mt-hero-reticle-br-in {
-  from { opacity: 0; transform: translate(6px, 6px); }
-  to { opacity: 0.72; transform: none; }
-}
 @keyframes mt-hero-pop-in {
   0% { opacity: 0; transform: scale(0.84) translateY(6px); }
   65% { opacity: 1; transform: scale(1.04) translateY(-1px); }
@@ -152,7 +144,7 @@ body[data-dsh-momotalk] .mt-brand-lockup:hover .mt-brand-mark {
   animation: mt-logo-hop 320ms var(--mt-ease-out);
 }
 
-/* Header Character Pill — outer button lifts/presses cleanly while inner .mt-header-pill-frame keeps -12deg skew */
+/* Header Character Pill — clean rounded 2D pill lifts/presses cleanly */
 ${HEADER_PILL} {
   transition: transform var(--mt-dur-press) var(--mt-ease-out);
 }
@@ -336,12 +328,6 @@ body[data-dsh-momotalk] [data-mt-part="hero-shell"] > div:hover [data-slot="conv
   animation: mt-logo-hop 340ms var(--mt-ease-out);
 }
 /* Staggered 2D Blue Archive Hero Entrance Choreography */
-body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-reticle-tl {
-  animation: mt-hero-reticle-tl-in 360ms var(--mt-ease-out) 40ms both;
-}
-body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-reticle-br {
-  animation: mt-hero-reticle-br-in 360ms var(--mt-ease-out) 40ms both;
-}
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-emblem-wrap {
   animation: mt-hero-pop-in 380ms var(--mt-ease-spring) 40ms both;
 }
@@ -379,7 +365,7 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-cycle-btn:hover
   box-shadow: 0 3px 0 var(--mt-accent-cel, rgba(251, 144, 167, 0.24));
 }
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-student-tag:hover {
-  transform: skewX(-12deg) translateY(-1px);
+  transform: translateY(-1px);
 }
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-arona-emblem:hover:not(:disabled) {
   transform: translateY(-2px) scale(1.04);
@@ -389,7 +375,7 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-cycle-btn:activ
   box-shadow: none;
 }
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-student-tag:active:not(:disabled) {
-  transform: skewX(-12deg) translateY(2px);
+  transform: translateY(2px);
   box-shadow: none;
 }
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-arona-emblem:active:not(:disabled) {
@@ -522,8 +508,6 @@ body[data-dsh-momotalk][data-mt-no-transition] .mt-running-beam-bar {
   body[data-dsh-momotalk] [role="dialog"]:not(.mt-modal-card),
   body[data-dsh-momotalk] .mt-brand-lockup:hover .mt-brand-mark,
   body[data-dsh-momotalk] [data-mt-part="hero-shell"] > div:hover [data-slot="conversation.hero.brand.mark"],
-  body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-reticle-tl,
-  body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-reticle-br,
   body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-emblem-wrap,
   body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-emblem-dot,
   body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-status-bar,
@@ -568,7 +552,7 @@ body[data-dsh-momotalk][data-mt-no-transition] .mt-running-beam-bar {
   }
   body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-student-tag:hover,
   body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-student-tag:active:not(:disabled) {
-    transform: skewX(-12deg);
+    transform: none;
   }
   ${resetActive([SEND_BTN, RAIL_BTN, COMPACT_BTN, COMPOSER_PILL_BTN, HERO_MENU_BTN, HEADER_PILL, TAB, NEW_SESSION_BTN, PLAN_CTA_BTN, ...SCROLL_BOTTOM_BTNS, ...SETTINGS_BTNS])}
   ${PLAN_CARD_BTN}:hover,

@@ -5,7 +5,7 @@ import type { IndexInjectionLike } from './storage.ts'
 export const BOOT_SPLASH_MARKER = '/* mt-boot-splash */'
 
 const STATUS_STEPS: ReadonlyArray<readonly [number, string]> = [
-  [0, '正在唤醒夏莱终端…'],
+  [0, '正在唤醒沙勒终端…'],
   [20, '校准基沃托斯通讯频道…'],
   [45, '装载学生档案与插件模块…'],
   [72, '同步对话工作区与主题样式…'],
@@ -26,11 +26,10 @@ html[data-mt-boot-active] [data-dsh-boot] {
 }
 
 #mt-boot-splash {
-  --mt-b-bg: #FAFBFD;
-  --mt-b-dot: rgba(76, 91, 112, 0.08);
-  --mt-b-card: rgba(255, 255, 255, 0.88);
-  --mt-b-border: rgba(251, 144, 167, 0.36);
-  --mt-b-shadow: 0 20px 56px rgba(76, 91, 112, 0.14), 0 4px 16px rgba(251, 144, 167, 0.16);
+  --mt-b-bg: #EBF1F8;
+  --mt-b-card: #FFFFFF;
+  --mt-b-border: rgba(251, 144, 167, 0.45);
+  --mt-b-shadow: 0 4px 0 rgba(76, 91, 112, 0.12), 0 18px 40px rgba(76, 91, 112, 0.14);
   --mt-b-title: #2B3646;
   --mt-b-sub: #64748B;
   --mt-b-track: #EDF1F7;
@@ -46,12 +45,7 @@ html[data-mt-boot-active] [data-dsh-boot] {
   place-items: center;
   padding: 24px;
   box-sizing: border-box;
-  background:
-    radial-gradient(640px 420px at 22% 18%, rgba(251, 144, 167, 0.22), transparent 62%),
-    radial-gradient(580px 420px at 80% 82%, rgba(74, 138, 202, 0.18), transparent 60%),
-    radial-gradient(var(--mt-b-dot) 1px, transparent 1px),
-    var(--mt-b-bg);
-  background-size: auto, auto, 22px 22px, auto;
+  background: var(--mt-b-bg);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   opacity: 1;
   transform: scale(1);
@@ -61,11 +55,10 @@ html[data-mt-boot-active] [data-dsh-boot] {
 }
 
 #mt-boot-splash[data-mt-boot-theme="schale-night"] {
-  --mt-b-bg: #161B26;
-  --mt-b-dot: rgba(148, 163, 184, 0.10);
-  --mt-b-card: rgba(28, 35, 49, 0.90);
-  --mt-b-border: rgba(251, 144, 167, 0.30);
-  --mt-b-shadow: 0 24px 64px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --mt-b-bg: #0D1420;
+  --mt-b-card: #1B2638;
+  --mt-b-border: rgba(251, 144, 167, 0.34);
+  --mt-b-shadow: 0 4px 0 rgba(6, 10, 18, 0.45), 0 20px 44px rgba(0, 0, 0, 0.48);
   --mt-b-title: #F1F5F9;
   --mt-b-sub: #94A3B8;
   --mt-b-track: #252E40;
@@ -87,8 +80,6 @@ html[data-mt-boot-active] [data-dsh-boot] {
   background: var(--mt-b-card);
   border: 1.5px solid var(--mt-b-border);
   box-shadow: var(--mt-b-shadow);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
   align-items: center;

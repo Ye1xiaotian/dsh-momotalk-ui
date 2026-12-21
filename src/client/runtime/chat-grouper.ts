@@ -106,6 +106,8 @@ function ensureStudentHeader(
   el: HTMLElement,
   avatarUri: string,
   avatarFallback: string,
+  isAcademyEmblem: boolean,
+  badgeColor: string | undefined,
   displayName: string,
   clubTag: string,
 ): void {
@@ -131,6 +133,8 @@ function ensureStudentHeader(
       const fb = avatarEl.dataset.mtFallbackSrc
       if (fb) {
         avatarEl.dataset.mtFallbackApplied = 'true'
+        avatarEl.removeAttribute('data-mt-avatar-kind')
+        avatarEl.style.removeProperty('--mt-avatar-badge-bg')
         avatarEl.setAttribute('src', fb)
       }
     })
@@ -161,6 +165,19 @@ function ensureStudentHeader(
       if (avatarEl.getAttribute('src') !== avatarUri) {
         avatarEl.setAttribute('src', avatarUri)
       }
+    }
+    if (isAcademyEmblem && avatarEl.dataset.mtFallbackApplied !== 'true') {
+      if (avatarEl.getAttribute('data-mt-avatar-kind') !== 'academy') {
+        avatarEl.setAttribute('data-mt-avatar-kind', 'academy')
+      }
+      if (badgeColor) {
+        avatarEl.style.setProperty('--mt-avatar-badge-bg', badgeColor)
+      } else {
+        avatarEl.style.removeProperty('--mt-avatar-badge-bg')
+      }
+    } else if (avatarEl.hasAttribute('data-mt-avatar-kind') || avatarEl.style.getPropertyValue('--mt-avatar-badge-bg')) {
+      avatarEl.removeAttribute('data-mt-avatar-kind')
+      avatarEl.style.removeProperty('--mt-avatar-badge-bg')
     }
   }
   if (nameEl && nameEl.textContent !== displayName) {
@@ -361,7 +378,15 @@ export function groupChatMessages(store: MomoTalkStoreController): void {
       }
 
       if (pos === 'solo' || pos === 'first') {
-        ensureStudentHeader(node, resolvedAvatar.primary, resolvedAvatar.fallback, displayName, clubTag)
+        ensureStudentHeader(
+          node,
+          resolvedAvatar.primary,
+          resolvedAvatar.fallback,
+          resolvedAvatar.isAcademyEmblem,
+          resolvedAvatar.badgeColor,
+          displayName,
+          clubTag,
+        )
       } else {
         removeStudentHeader(node)
       }

@@ -1,7 +1,7 @@
 {
   "name": "dsh-momotalk-ui",
   "description": "蔚蓝档案 MomoTalk 风格 DeepSeek Harness 专属前端 UI 皮肤与工作区角色化插件",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "Ye1xiaotian",
   "type": "module",
   "main": "lib/host/index.js",
@@ -67,6 +67,7 @@
     "cordis.patch.yml",
     "screenshots.json",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "license": "MIT",

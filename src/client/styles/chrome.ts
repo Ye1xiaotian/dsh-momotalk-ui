@@ -348,16 +348,16 @@ body[data-dsh-momotalk] [data-conversation-tabs] [role="tab"][aria-selected="tru
   box-shadow: var(--mt-tab-active-shadow, 0 1px 3px rgba(154, 46, 74, 0.16));
 }
 
-/* Header Active Character Badge (HeaderCharacterPill.tsx — Blue Archive -12deg Two-Tone SCHALE Tactical Badge) */
+/* Header Active Character Badge (HeaderCharacterPill.tsx — Clean Rounded 2D MomoTalk Badge) */
 body[data-dsh-momotalk] button.mt-header-pill {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  height: 26px;
+  height: 28px;
   max-width: 248px;
-  padding: 0 4px;
+  padding: 0 2px;
   border: none;
-  border-radius: 5px;
+  border-radius: 999px;
   background: transparent;
   box-shadow: none;
   color: var(--mt-pill-text, #2D3748);
@@ -381,21 +381,20 @@ body[data-dsh-momotalk] button.mt-header-pill:active:not(:disabled) {
 body[data-dsh-momotalk] .mt-header-pill-frame {
   display: inline-flex;
   align-items: stretch;
-  height: 26px;
+  height: 28px;
   max-width: 100%;
   box-sizing: border-box;
-  border-radius: 5px;
+  border-radius: 999px;
   overflow: hidden;
-  border: 1.5px solid var(--mt-pill-border, rgba(45, 59, 78, 0.30));
+  border: 1.5px solid var(--mt-pill-border, rgba(255, 255, 255, 0.88));
   background: var(--mt-pill-body-bg, #FFFFFF);
-  transform: skewX(-12deg);
-  box-shadow: var(--mt-pill-shadow, 2px 2px 0 rgba(45, 59, 78, 0.24));
+  box-shadow: var(--mt-pill-shadow, 0 2px 0 rgba(154, 46, 74, 0.18));
   transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard);
 }
 
 body[data-dsh-momotalk] button.mt-header-pill:hover .mt-header-pill-frame {
   border-color: var(--mt-accent-primary, var(--mt-coral));
-  box-shadow: var(--mt-pill-shadow-hover, 2px 3px 0 rgba(45, 59, 78, 0.30));
+  box-shadow: var(--mt-pill-shadow-hover, 0 3px 0 rgba(154, 46, 74, 0.24));
 }
 
 body[data-dsh-momotalk] button.mt-header-pill:active:not(:disabled) .mt-header-pill-frame {
@@ -407,17 +406,17 @@ body[data-dsh-momotalk] .mt-header-pill-lead {
   align-items: center;
   justify-content: center;
   flex: none;
-  padding: 0 7px 0 6px;
-  background: var(--mt-pill-lead-bg, #2D3B4E);
-  border-right: 1px solid var(--mt-pill-divider, rgba(45, 59, 78, 0.16));
+  padding: 0 2px 0 4px;
+  background: var(--mt-pill-lead-bg, transparent);
+  border-right: none;
 }
 
 body[data-dsh-momotalk] .mt-header-pill-body {
   display: inline-flex;
   align-items: center;
   min-width: 0;
-  padding: 0 10px 0 8px;
-  background: var(--mt-pill-body-bg, #FFFFFF);
+  padding: 0 11px 0 5px;
+  background: transparent;
   color: var(--mt-pill-text, #2D3748);
 }
 
@@ -425,7 +424,6 @@ body[data-dsh-momotalk] .mt-header-pill-unskew {
   display: inline-flex;
   align-items: center;
   min-width: 0;
-  transform: skewX(12deg);
 }
 
 body[data-dsh-momotalk] .mt-header-pill-copy {
@@ -438,9 +436,12 @@ body[data-dsh-momotalk] .mt-header-pill-avatar {
   height: 20px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  border: none;
+  box-shadow: 0 0 0 1px rgba(76, 91, 112, 0.14);
   flex: none;
   display: block;
+  box-sizing: border-box;
+  --mt-avatar-pad: 3px;
 }
 
 body[data-dsh-momotalk] .mt-header-pill-name {

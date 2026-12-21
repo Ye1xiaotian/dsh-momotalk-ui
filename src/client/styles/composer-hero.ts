@@ -73,22 +73,14 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-composer-card] [da
 }
 
 /* ==========================================================================
-   NEW CHAT / EMPTY HERO — BLUE ARCHIVE / SHITTIM CHEST 2D ANIME CANVAS
+   NEW CHAT / EMPTY HERO — CLEAN SOLID MOMOTALK / SHITTIM CHEST CANVAS
    ========================================================================== */
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-content-phase="hero"] {
-  background:
-    radial-gradient(rgba(74, 138, 202, 0.11) 1px, transparent 1px),
-    repeating-linear-gradient(-45deg, rgba(74, 138, 202, 0.028) 0 12px, transparent 12px 24px),
-    transparent;
-  background-size: 24px 24px, 100% 100%, auto;
+  background: transparent;
 }
 
 body[data-dsh-momotalk][data-mt-theme="schale-night"] [data-slot="main.conversation"] [data-content-phase="hero"] {
-  background:
-    radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
-    repeating-linear-gradient(-45deg, rgba(148, 163, 184, 0.03) 0 12px, transparent 12px 24px),
-    transparent;
-  background-size: 24px 24px, 100% 100%, auto;
+  background: transparent;
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-part="hero-shell"] {
@@ -194,31 +186,6 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-arona {
   box-sizing: border-box;
 }
 
-/* Subtle BA L-shaped corner reticle brackets (architectural 2D sci-fi academy accent) */
-body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-reticle {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  pointer-events: none;
-  opacity: 0.72;
-}
-
-body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-reticle-tl {
-  top: 2px;
-  left: 4px;
-  border-top: 2px solid var(--mt-hero-border);
-  border-left: 2px solid var(--mt-hero-border);
-  border-top-left-radius: 3px;
-}
-
-body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-reticle-br {
-  bottom: 14px;
-  right: 4px;
-  border-bottom: 2px solid var(--mt-hero-border);
-  border-right: 2px solid var(--mt-hero-border);
-  border-bottom-right-radius: 3px;
-}
-
 /* Clean Double-Ring MomoTalk Portrait Emblem + Online Status Dot */
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-emblem-wrap {
   position: relative;
@@ -251,9 +218,7 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-arona-emblem[da
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(45, 59, 78, 0.56);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(45, 59, 78, 0.68);
   color: #FFFFFF;
   font-size: 20px;
   font-weight: 700;
@@ -288,6 +253,8 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-arona-avatar {
   height: 100%;
   object-fit: cover;
   display: block;
+  box-sizing: border-box;
+  --mt-avatar-pad: 8px;
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-arona-avatar[hidden],
@@ -311,7 +278,7 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-arona-mark svg 
   display: block;
 }
 
-/* Iconic Blue Archive Two-Tone Split Parallelogram Status Strip */
+/* Iconic Blue Archive Two-Tone Split Rounded Pill Status Strip */
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-status-bar {
   display: inline-flex;
   align-items: center;
@@ -324,10 +291,9 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-split-badge {
   position: relative;
   display: inline-flex;
   align-items: stretch;
-  border-radius: 5px;
+  border-radius: 999px;
   overflow: hidden;
-  transform: skewX(-12deg);
-  box-shadow: 2px 2px 0 var(--mt-hero-cel);
+  box-shadow: 0 2px 0 var(--mt-hero-cel);
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-split-badge::after {
@@ -343,7 +309,7 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-split-badge::af
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-split-brand {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 2px 10px 2px 11px;
   background: var(--mt-hero-brand-bg);
   color: #FFFFFF;
   font-family: var(--mt-font-mono);
@@ -355,7 +321,7 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-split-brand {
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-split-period {
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
+  padding: 2px 11px 2px 10px;
   background: var(--mt-hero-accent);
   color: #FFFFFF;
 }
@@ -363,7 +329,6 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-split-period {
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-unskew {
   display: inline-flex;
   align-items: center;
-  transform: skewX(12deg);
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-skew-inner {
@@ -393,30 +358,26 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-student-tag {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
-  border-radius: 5px;
+  padding: 2px 11px;
+  border-radius: 999px;
   border: 1.5px solid var(--mt-hero-border);
-  background: rgba(255, 255, 255, 0.76);
-  backdrop-filter: blur(10px) saturate(140%);
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  background: var(--mt-card-bg);
   color: var(--mt-hero-accent-strong);
   font-family: inherit;
   font-size: 11px;
   line-height: 16px;
   font-weight: 700;
-  transform: skewX(-12deg);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 2px 2px 0 var(--mt-hero-cel);
+  box-shadow: 0 2px 0 var(--mt-hero-cel);
   cursor: pointer;
 }
 
 body[data-dsh-momotalk][data-mt-theme="schale-night"] [data-slot="main.conversation"] .mt-hero-student-tag {
-  background: rgba(30, 39, 54, 0.74);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 2px 2px 0 var(--mt-hero-cel);
+  background: var(--mt-card-bg);
+  box-shadow: 0 2px 0 var(--mt-hero-cel);
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-student-name {
   display: inline-block;
-  transform: skewX(12deg);
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-cycle-btn {
@@ -464,20 +425,18 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-arona-bubble {
   max-width: 500px;
   padding: 9px 18px;
   border-radius: 13px;
-  background: rgba(255, 255, 255, 0.80);
-  backdrop-filter: blur(12px) saturate(150%);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  background: var(--mt-card-bg);
   border: 2px solid var(--mt-hero-border);
   color: var(--mt-text-secondary);
   font-size: 13px;
   line-height: 1.55;
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 3px 0 var(--mt-hero-cel), 0 8px 20px rgba(74, 138, 202, 0.08);
+  box-shadow: 0 3px 0 var(--mt-hero-cel);
 }
 
 body[data-dsh-momotalk][data-mt-theme="schale-night"] [data-slot="main.conversation"] .mt-hero-arona-bubble {
-  background: rgba(30, 39, 54, 0.78);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 3px 0 var(--mt-hero-cel), 0 8px 22px rgba(6, 10, 18, 0.36);
+  background: var(--mt-card-bg);
+  box-shadow: 0 3px 0 var(--mt-hero-cel);
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-arona-bubble[data-mt-custom-greeting="true"] {
@@ -511,11 +470,11 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] .mt-hero-arona-bubble::a
   height: 0;
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
-  border-bottom: 6px solid rgba(255, 255, 255, 0.90);
+  border-bottom: 6px solid var(--mt-card-bg);
 }
 
 body[data-dsh-momotalk][data-mt-theme="schale-night"] [data-slot="main.conversation"] .mt-hero-arona-bubble::after {
-  border-bottom-color: rgba(30, 39, 54, 0.88);
+  border-bottom-color: var(--mt-card-bg);
 }
 
 /* Minimal BA Diamond Tech Divider */

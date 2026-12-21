@@ -1,10 +1,19 @@
 import type {
   CharacterStoreMap,
   KnownWorkspaceInfo,
+  LocalAcademyLibraryItem,
   MomoTalkConfig,
   PeerSkinStatus,
+  SyncAcademiesResponse,
   WorkspaceCharacterProfile,
 } from './types.ts'
+
+export interface ResolvedAvatarResult {
+  primary: string
+  fallback: string
+  isAcademyEmblem: boolean
+  badgeColor?: string
+}
 
 export interface MomoTalkRuntimeSnapshot {
   config: MomoTalkConfig
@@ -12,6 +21,7 @@ export interface MomoTalkRuntimeSnapshot {
   peerSkinStatus: PeerSkinStatus
   activeWorkspaceKey: string | null
   knownWorkspaces: KnownWorkspaceInfo[]
+  academyLibrary: LocalAcademyLibraryItem[]
   editingWorkspaceKey: string | null
   loading: boolean
   error: string | null
@@ -28,6 +38,8 @@ export interface MomoTalkRuntimeStore {
   ): Promise<void>
   resetCharacter(workspaceKey: string): Promise<void>
   openCharacterEditor(workspaceKey: string | null): void
+  refreshAcademyLibrary(): Promise<LocalAcademyLibraryItem[]>
+  syncAcademyLibrary(force?: boolean): Promise<SyncAcademiesResponse>
   getAvatarDataUri(
     workspaceKey: string,
     displayName?: string,
@@ -38,7 +50,7 @@ export interface MomoTalkRuntimeStore {
     workspaceKey: string,
     profile?: WorkspaceCharacterProfile,
     displayName?: string,
-  ): { primary: string; fallback: string }
+  ): ResolvedAvatarResult
   getDefaultDisplayName(workspaceKey: string): string
   getDefaultAccent(workspaceKey: string): string
   getDefaultPatternIndex(workspaceKey: string): number

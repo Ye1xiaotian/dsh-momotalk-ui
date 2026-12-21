@@ -44,7 +44,7 @@ const PERIOD_SPECS: Record<HeroTimePeriod, HeroPeriodSpec> = {
     lines: [
       {
         headline: '早安，老师',
-        subtitle: '今天的夏莱值班已经开始了，先处理哪一项？',
+        subtitle: '今天的沙勒值班已经开始了，先处理哪一项？',
         tag: '早班在线',
       },
       {
@@ -58,7 +58,7 @@ const PERIOD_SPECS: Record<HeroTimePeriod, HeroPeriodSpec> = {
         tag: '晨间频道',
       },
       {
-        headline: '早安，欢迎回到夏莱',
+        headline: '早安，欢迎回到沙勒',
         subtitle: '需要我先帮你理一下今天的待办吗？',
         tag: '待命支援',
       },
@@ -77,7 +77,7 @@ const PERIOD_SPECS: Record<HeroTimePeriod, HeroPeriodSpec> = {
       },
       {
         headline: '下午好，老师',
-        subtitle: '夏莱终端在线中，接下来要推进哪个项目？',
+        subtitle: '沙勒终端在线中，接下来要推进哪个项目？',
         tag: '值班在线',
       },
       {
@@ -104,7 +104,7 @@ const PERIOD_SPECS: Record<HeroTimePeriod, HeroPeriodSpec> = {
         tag: '黄昏收尾',
       },
       {
-        headline: '傍晚的夏莱很安静呢',
+        headline: '傍晚的沙勒很安静呢',
         subtitle: '还有什么想在今晚搞定的事吗，老师？',
         tag: '晚间频道',
       },
@@ -142,7 +142,7 @@ const PERIOD_SPECS: Record<HeroTimePeriod, HeroPeriodSpec> = {
         tag: '凌晨支援',
       },
       {
-        headline: '凌晨的夏莱终端依然在线',
+        headline: '凌晨的沙勒终端依然在线',
         subtitle: '不管多晚，都会陪着老师把这件事做完的',
         tag: '常亮值守',
       },
@@ -310,6 +310,8 @@ function resolveActiveStudent(store: MomoTalkStoreController): {
   clubTag: string
   customGreeting: string
   customAvatarUri: string | null
+  isAcademyEmblem: boolean
+  badgeColor?: string
 } | null {
   const snapshot = store.getSnapshot()
   const key = snapshot.activeWorkspaceKey
@@ -321,10 +323,17 @@ function resolveActiveStudent(store: MomoTalkStoreController): {
   const clubTag = snapshot.config.showClubTag ? profile?.clubTag?.trim() ?? '' : ''
   const customGreeting = profile?.greeting?.trim() ?? ''
   const hasCustomAvatar = Boolean(profile?.avatarDataUrl?.trim() || profile?.avatarFile?.trim())
-  const customAvatarUri = hasCustomAvatar
-    ? store.resolveAvatarUrl(key, profile, displayName).primary
-    : null
-  return { workspaceKey: key, displayName, clubTag, customGreeting, customAvatarUri }
+  const resolved = store.resolveAvatarUrl(key, profile, displayName)
+  const showImage = hasCustomAvatar || resolved.isAcademyEmblem
+  return {
+    workspaceKey: key,
+    displayName,
+    clubTag,
+    customGreeting,
+    customAvatarUri: showImage ? resolved.primary : null,
+    isAcademyEmblem: showImage && resolved.isAcademyEmblem,
+    badgeColor: resolved.badgeColor,
+  }
 }
 
 function triggerSwapPulse(targetEl: HTMLElement): void {
@@ -410,14 +419,6 @@ export function decorateHeroGreeting(store: MomoTalkStoreController, now: Date =
     root = document.createElement('div')
     root.className = HERO_ROOT_CLASS
     root.setAttribute(QUIET_ATTR, 'true')
-
-    // Subtle Blue Archive L-shaped corner reticle ticks framing the hero stage
-    const cornerTL = document.createElement('span')
-    cornerTL.className = 'mt-hero-reticle mt-hero-reticle-tl'
-    cornerTL.setAttribute('aria-hidden', 'true')
-    const cornerBR = document.createElement('span')
-    cornerBR.className = 'mt-hero-reticle mt-hero-reticle-br'
-    cornerBR.setAttribute('aria-hidden', 'true')
 
     // 1. Clean circular MomoTalk portrait emblem with double ring & live status dot (no halo)
     const emblemWrap = document.createElement('div')
@@ -523,7 +524,7 @@ export function decorateHeroGreeting(store: MomoTalkStoreController, now: Date =
     diamond.className = 'mt-hero-tech-diamond'
     divider.append(diamond)
 
-    root.append(cornerTL, cornerBR, emblemWrap, statusBar, copyEl, divider)
+    root.append(emblemWrap, statusBar, copyEl, divider)
 
     cycleBtn.addEventListener('click', (event) => {
       event.preventDefault()
@@ -611,11 +612,24 @@ export function decorateHeroGreeting(store: MomoTalkStoreController, now: Date =
       emblemEl.dataset.mtMode = 'student'
       emblemAvatarEl.onerror = () => {
         emblemAvatarEl.hidden = true
+        emblemAvatarEl.removeAttribute('data-mt-avatar-kind')
+        emblemAvatarEl.style.removeProperty('--mt-avatar-badge-bg')
         emblemMarkEl.hidden = false
         emblemEl.dataset.mtMode = 'brand-import'
       }
       if (emblemAvatarEl.getAttribute('src') !== student.customAvatarUri) {
         emblemAvatarEl.setAttribute('src', student.customAvatarUri)
+      }
+      if (student.isAcademyEmblem) {
+        emblemAvatarEl.setAttribute('data-mt-avatar-kind', 'academy')
+        if (student.badgeColor) {
+          emblemAvatarEl.style.setProperty('--mt-avatar-badge-bg', student.badgeColor)
+        } else {
+          emblemAvatarEl.style.removeProperty('--mt-avatar-badge-bg')
+        }
+      } else {
+        emblemAvatarEl.removeAttribute('data-mt-avatar-kind')
+        emblemAvatarEl.style.removeProperty('--mt-avatar-badge-bg')
       }
       emblemAvatarEl.hidden = false
       emblemMarkEl.hidden = true
@@ -625,6 +639,8 @@ export function decorateHeroGreeting(store: MomoTalkStoreController, now: Date =
       emblemEl.dataset.mtMode = 'brand-import'
       emblemAvatarEl.hidden = true
       emblemAvatarEl.removeAttribute('src')
+      emblemAvatarEl.removeAttribute('data-mt-avatar-kind')
+      emblemAvatarEl.style.removeProperty('--mt-avatar-badge-bg')
       emblemMarkEl.hidden = false
     }
 
@@ -639,8 +655,8 @@ export function decorateHeroGreeting(store: MomoTalkStoreController, now: Date =
   } else {
     delete root.dataset.mtStudentKey
     emblemEl.disabled = true
-    emblemEl.title = 'MomoTalk 夏莱终端'
-    emblemEl.setAttribute('aria-label', 'MomoTalk 夏莱终端')
+    emblemEl.title = 'MomoTalk 沙勒终端'
+    emblemEl.setAttribute('aria-label', 'MomoTalk 沙勒终端')
     emblemEl.dataset.mtMode = 'brand'
     emblemAvatarEl.hidden = true
     emblemAvatarEl.removeAttribute('src')
