@@ -22,7 +22,6 @@ const HERO_ROOT_CLASS = 'mt-hero-arona'
 const HERO_ENHANCED_ATTR = 'data-mt-hero-enhanced'
 const HERO_PERIOD_ATTR = 'data-mt-hero-period'
 const HERO_NATIVE_ATTR = 'data-mt-hero-native'
-const HERO_SWAP_ATTR = 'data-mt-hero-swap'
 const CUSTOM_GREETING_ATTR = 'data-mt-custom-greeting'
 
 const MORNING_ICON_SVG = `<svg viewBox="0 0 18 18" width="12" height="12" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="3.4" fill="currentColor"/><path d="M9 2.2v1.9M9 13.9v1.9M2.2 9h1.9M13.9 9h1.9M4.2 4.2l1.3 1.3M12.5 12.5l1.3 1.3M13.8 4.2l-1.3 1.3M5.5 12.5l-1.3 1.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`
@@ -153,7 +152,7 @@ const PERIOD_SPECS: Record<HeroTimePeriod, HeroPeriodSpec> = {
 const periodCursor = new Map<HeroTimePeriod, number>()
 let lastHeroWorkspaceKey: string | null = null
 let lastHeroCustomGreeting = ''
-let swapTimer: ReturnType<typeof setTimeout> | null = null
+let activeSwapAnimation: Animation | null = null
 
 export function resolveHeroTimePeriod(date: Date = new Date()): HeroTimePeriod {
   const hour = date.getHours()
@@ -337,17 +336,31 @@ function resolveActiveStudent(store: MomoTalkStoreController): {
 }
 
 function triggerSwapPulse(targetEl: HTMLElement): void {
-  if (swapTimer !== null) {
-    clearTimeout(swapTimer)
-    swapTimer = null
+  if (activeSwapAnimation) {
+    activeSwapAnimation.cancel()
+    activeSwapAnimation = null
   }
-  targetEl.removeAttribute(HERO_SWAP_ATTR)
-  void targetEl.offsetWidth
-  targetEl.setAttribute(HERO_SWAP_ATTR, 'true')
-  swapTimer = setTimeout(() => {
-    swapTimer = null
-    targetEl.removeAttribute(HERO_SWAP_ATTR)
-  }, 260)
+  if (typeof targetEl.animate !== 'function') return
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const keyframes: Keyframe[] = reducedMotion
+    ? [{ opacity: 0.45 }, { opacity: 1 }]
+    : [
+        { opacity: 0.35, transform: 'translateY(4px) scale(0.985)' },
+        { opacity: 1, transform: 'none' },
+      ]
+  const anim = targetEl.animate(keyframes, {
+    duration: reducedMotion ? 140 : 180,
+    easing: reducedMotion ? 'ease' : 'cubic-bezier(0.23, 1, 0.32, 1)',
+  })
+  activeSwapAnimation = anim
+  const clear = () => {
+    if (activeSwapAnimation === anim) activeSwapAnimation = null
+  }
+  anim.onfinish = clear
+  anim.oncancel = clear
 }
 
 export function decorateHeroGreeting(store: MomoTalkStoreController, now: Date = new Date()): void {
@@ -669,9 +682,9 @@ export function cleanupHeroGreeting(): void {
   periodCursor.clear()
   lastHeroWorkspaceKey = null
   lastHeroCustomGreeting = ''
-  if (swapTimer !== null) {
-    clearTimeout(swapTimer)
-    swapTimer = null
+  if (activeSwapAnimation) {
+    activeSwapAnimation.cancel()
+    activeSwapAnimation = null
   }
   if (typeof document === 'undefined') return
   for (const node of document.querySelectorAll(`.${HERO_ROOT_CLASS}[${QUIET_ATTR}]`)) {

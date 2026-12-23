@@ -574,16 +574,20 @@ body[data-dsh-momotalk] .mt-ws-status-dot {
   border: 2px solid var(--mt-card-bg);
   box-sizing: border-box;
   opacity: 0;
+  transform: scale(0.65);
+  transition: opacity 180ms var(--mt-ease-out), transform 220ms var(--mt-ease-spring);
   pointer-events: none;
 }
 
 body[data-dsh-momotalk] [data-row-key^="workspace:"][data-mt-status="ongoing"] .mt-ws-status-dot {
   opacity: 1;
+  transform: scale(1);
   background: var(--mt-coral);
 }
 
 body[data-dsh-momotalk] [data-row-key^="workspace:"][data-mt-status="unread"] .mt-ws-status-dot {
   opacity: 1;
+  transform: scale(1);
   background: #F45D80;
   box-shadow: 0 0 0 1px rgba(244, 93, 128, 0.35);
 }

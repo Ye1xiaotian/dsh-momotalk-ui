@@ -262,53 +262,9 @@ function ensureDecoratorElement(
   }
 }
 
-let lastAnimatedWorkspaceKey: string | null = null
 let hasInitializedOngoing = false
 let prevOngoingKeys = new Set<string>()
 const unreadCompletedKeys = new Set<string>()
-const transientTimers = new Set<ReturnType<typeof setTimeout>>()
-const elementTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>()
-const transientRafs = new Set<number>()
-
-function triggerTransientAttr(el: Element | null, attr: string, durationMs: number): void {
-  if (!(el instanceof HTMLElement)) return
-  const existingTimer = elementTimers.get(el)
-  if (existingTimer !== undefined) {
-    clearTimeout(existingTimer)
-    transientTimers.delete(existingTimer)
-    elementTimers.delete(el)
-  }
-
-  const apply = () => {
-    if (!el.isConnected) return
-    el.setAttribute(attr, 'true')
-    const timer = setTimeout(() => {
-      transientTimers.delete(timer)
-      if (elementTimers.get(el) === timer) {
-        elementTimers.delete(el)
-      }
-      if (el.getAttribute(attr) === 'true') {
-        el.removeAttribute(attr)
-      }
-    }, durationMs)
-    transientTimers.add(timer)
-    elementTimers.set(el, timer)
-  }
-
-  if (el.hasAttribute(attr)) {
-    el.removeAttribute(attr)
-    if (typeof requestAnimationFrame === 'function') {
-      const rafId = requestAnimationFrame(() => {
-        transientRafs.delete(rafId)
-        apply()
-      })
-      transientRafs.add(rafId)
-      return
-    }
-  }
-
-  apply()
-}
 
 function collectOngoingWorkspaceKeys(container: ParentNode): Set<string> {
   const ongoing = new Set<string>()
@@ -412,10 +368,6 @@ export function decorateWorkspaces(store: MomoTalkStoreController): void {
     nextKnown.length > 0 ? nextKnown : snapshot.knownWorkspaces,
   )
   const effectiveActiveKey = activeKey !== undefined ? activeKey : snapshot.activeWorkspaceKey
-  const workspaceChanged =
-    Boolean(effectiveActiveKey) &&
-    lastAnimatedWorkspaceKey !== null &&
-    effectiveActiveKey !== lastAnimatedWorkspaceKey
 
   const ongoingKeys = collectOngoingWorkspaceKeys(container)
   if (
@@ -464,9 +416,6 @@ export function decorateWorkspaces(store: MomoTalkStoreController): void {
       if (row.getAttribute('data-mt-active') !== 'true') {
         row.setAttribute('data-mt-active', 'true')
       }
-      if (workspaceChanged) {
-        triggerTransientAttr(row, 'data-mt-ws-pop', 420)
-      }
     } else if (row.hasAttribute('data-mt-active')) {
       row.removeAttribute('data-mt-active')
     }
@@ -484,10 +433,6 @@ export function decorateWorkspaces(store: MomoTalkStoreController): void {
     }
   }
 
-  if (effectiveActiveKey) {
-    lastAnimatedWorkspaceKey = effectiveActiveKey
-  }
-
   for (const el of container.querySelectorAll('[data-mt-ws-container]')) {
     if (!(el instanceof HTMLElement) || !claimedContainers.has(el)) {
       el.removeAttribute('data-mt-ws-container')
@@ -500,29 +445,17 @@ export function decorateWorkspaces(store: MomoTalkStoreController): void {
 }
 
 export function cleanupWorkspaceDecorations(): void {
-  lastAnimatedWorkspaceKey = null
   hasInitializedOngoing = false
   prevOngoingKeys.clear()
   unreadCompletedKeys.clear()
-  for (const timer of transientTimers) {
-    clearTimeout(timer)
-  }
-  transientTimers.clear()
-  if (typeof cancelAnimationFrame === 'function') {
-    for (const rafId of transientRafs) {
-      cancelAnimationFrame(rafId)
-    }
-  }
-  transientRafs.clear()
   if (typeof document === 'undefined') return
   const nodes = document.querySelectorAll(`.${DECORATOR_CLASS}[${QUIET_ATTR}]`)
   for (const node of nodes) {
     node.remove()
   }
-  const activeRows = document.querySelectorAll('[data-mt-active], [data-mt-ws-pop], [data-mt-ws-container], [data-mt-status]')
+  const activeRows = document.querySelectorAll('[data-mt-active], [data-mt-ws-container], [data-mt-status]')
   for (const row of activeRows) {
     row.removeAttribute('data-mt-active')
-    row.removeAttribute('data-mt-ws-pop')
     row.removeAttribute('data-mt-ws-container')
     row.removeAttribute('data-mt-status')
   }

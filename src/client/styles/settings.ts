@@ -75,6 +75,9 @@ body[data-dsh-momotalk] .mt-modal-error {
   font-size: 12px;
   line-height: 18px;
   color: var(--mt-coral-strong);
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 180ms var(--mt-ease-out), transform 180ms var(--mt-ease-out);
 }
 
 body[data-dsh-momotalk] .mt-settings-banner,
@@ -729,6 +732,10 @@ body[data-dsh-momotalk] .mt-modal-preview-row[data-mt-drop-active="true"] {
   background: var(--mt-coral-soft);
 }
 
+body[data-dsh-momotalk] .mt-modal-preview-row[data-mt-drop-active="true"] .mt-modal-avatar-preview {
+  transform: scale(1.04);
+}
+
 body[data-dsh-momotalk] .mt-modal-library-header {
   display: flex;
   align-items: center;
@@ -829,6 +836,18 @@ body[data-dsh-momotalk] .mt-modal-upload-ok {
   font-weight: 600;
   color: var(--mt-coral-strong);
   margin-top: 4px;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 180ms var(--mt-ease-out), transform 180ms var(--mt-ease-out);
+}
+
+@starting-style {
+  body[data-dsh-momotalk] .mt-modal-upload-ok,
+  body[data-dsh-momotalk] .mt-settings-error,
+  body[data-dsh-momotalk] .mt-modal-error {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 body[data-dsh-momotalk] .mt-modal-avatar,
@@ -842,6 +861,16 @@ body[data-dsh-momotalk] .mt-modal-avatar-preview {
   background: var(--mt-card-bg);
   box-sizing: border-box;
   --mt-avatar-pad: 9px;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 160ms var(--mt-ease-out), transform 180ms var(--mt-ease-out);
+}
+
+@starting-style {
+  body[data-dsh-momotalk] .mt-modal-avatar-preview {
+    opacity: 0;
+    transform: scale(0.94);
+  }
 }
 
 body[data-dsh-momotalk] .mt-modal-club-badge {

@@ -705,6 +705,16 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running] {
   max-width: calc(100% - 32px);
   box-sizing: border-box;
   box-shadow: 0 2px 0 var(--mt-accent-cel, rgba(74, 138, 202, 0.16)), var(--mt-shadow-card);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity 180ms var(--mt-ease-out), transform 180ms var(--mt-ease-out), visibility 180ms step-start;
+}
+
+@starting-style {
+  body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running]:not([data-holding]) {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-flow-kind="turn-tail"] + [data-chat-running] {
@@ -714,7 +724,9 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-flow-kind="tu
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running][data-holding] {
   visibility: hidden;
   opacity: 0;
+  transform: translateY(6px) scale(0.96);
   pointer-events: none;
+  transition: opacity 160ms var(--mt-ease-out), transform 160ms var(--mt-ease-out), visibility 160ms step-end;
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-running]::before {
@@ -1030,7 +1042,16 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-composer-seat] > b
   color: var(--mt-text-primary);
   border: 1.5px solid var(--mt-border-strong);
   box-shadow: 0 2px 0 rgba(76, 91, 112, 0.14), var(--mt-shadow-choice);
-  transition: background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), transform var(--mt-dur-press) var(--mt-ease-out), box-shadow var(--mt-dur-press) var(--mt-ease-out);
+  opacity: 1;
+  transition: opacity 180ms var(--mt-ease-out), background-color var(--mt-dur-fast) var(--mt-ease-standard), border-color var(--mt-dur-fast) var(--mt-ease-standard), color var(--mt-dur-fast) var(--mt-ease-standard), transform 180ms var(--mt-ease-out), box-shadow var(--mt-dur-press) var(--mt-ease-out);
+}
+
+@starting-style {
+  body[data-dsh-momotalk] [data-slot="main.conversation"] [data-conversation-scroll] + button,
+  body[data-dsh-momotalk] [data-slot="main.conversation"] [data-composer-seat] > button[aria-label] {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-conversation-scroll] + button:hover:not(:disabled),
