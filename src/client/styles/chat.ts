@@ -91,6 +91,15 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="us
   padding: 10px 15px;
   border: 1px solid transparent;
   box-shadow: var(--mt-slate-bubble-shadow);
+  --dsw-alias-label-primary: #FFFFFF;
+  --dsw-alias-label-secondary: rgba(255, 255, 255, 0.90);
+  --dsw-alias-label-tertiary: rgba(255, 255, 255, 0.78);
+  --dsw-alias-state-business-primary: #FFFFFF;
+  --dsw-alias-state-business-tertiary: rgba(255, 255, 255, 0.22);
+  --dsw-alias-link: #FFFFFF;
+  --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.18);
+  --dsw-alias-markdown-inline-code: rgba(255, 255, 255, 0.18);
+  --dsw-alias-border-l2: rgba(255, 255, 255, 0.34);
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"]::after {
@@ -120,6 +129,35 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-chat-flow-kind="st
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] a:not([data-plugin="dsh-neartoken"]):not([data-plugin="dsh-neartoken"] *):not([data-slot="conversation.user.text.node"]):not([data-slot="conversation.user.text.node"] *):not([data-kind][data-revealed]) {
   color: #FFFFFF;
   text-decoration: underline;
+}
+
+/* High-contrast inline file/folder/session/command chips inside Sensei blue bubble */
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-ref-chip] {
+  color: #1B4B7E;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 5px;
+  padding: 1px 6px;
+  margin: 0 2px;
+  font-weight: 600;
+  text-decoration: none;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] button[data-ref-chip]:hover {
+    color: #123761;
+    background: #FFFFFF;
+    border-color: #FFFFFF;
+    text-decoration: underline dotted #123761;
+    text-underline-offset: 2px;
+  }
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-ref-chip]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
 }
 
 /* ==========================================================================

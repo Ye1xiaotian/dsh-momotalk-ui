@@ -1131,6 +1131,22 @@ test('60fps CSS redline guards and clean MomoTalk invariants (zero blur, stripes
     )
   }
 
+  assert.match(
+    cleanChatCss,
+    /\[data-mt-bubble-host="user"\]\s*\{[^}]*--dsw-alias-state-business-primary:\s*#FFFFFF/i,
+    'Sensei user bubble MUST override --dsw-alias-state-business-primary to #FFFFFF',
+  )
+  assert.match(
+    cleanChatCss,
+    /\[data-mt-bubble-host="user"\]\s*\{[^}]*--dsw-alias-link:\s*#FFFFFF/i,
+    'Sensei user bubble MUST override --dsw-alias-link to #FFFFFF',
+  )
+  assert.match(
+    cleanChatCss,
+    /\[data-mt-bubble-host="user"\]\s*\[data-ref-chip\]\s*\{[^}]*color:\s*#1B4B7E[^}]*background:\s*rgba\(255,\s*255,\s*255,\s*0\.94\)/i,
+    'Sensei user bubble inline [data-ref-chip] MUST use high-contrast dark ink on white pill background',
+  )
+
   const bootDaylightCss = stripCssComments(buildBootSplashInjections('daylight')[0].text)
   const bootNightCss = stripCssComments(buildBootSplashInjections('schale-night')[0].text)
   for (const [label, css] of [
