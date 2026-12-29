@@ -1143,8 +1143,18 @@ test('60fps CSS redline guards and clean MomoTalk invariants (zero blur, stripes
   )
   assert.match(
     cleanChatCss,
-    /\[data-mt-bubble-host="user"\]\s*\[data-ref-chip\]\s*\{[^}]*color:\s*#1B4B7E[^}]*background:\s*rgba\(255,\s*255,\s*255,\s*0\.94\)/i,
-    'Sensei user bubble inline [data-ref-chip] MUST use high-contrast dark ink on white pill background',
+    /\[data-mt-bubble-host="user"\]\s*\[data-ref-chip\]\s*\{[^}]*color:\s*#FFFFFF[^}]*background:\s*rgba\(255,\s*255,\s*255,\s*0\.16\)[^}]*border:\s*1px\s+solid\s+rgba\(255,\s*255,\s*255,\s*0\.32\)/i,
+    'Sensei user bubble [data-ref-chip] MUST use translucent frosted strip with white ink and crisp hairline border',
+  )
+  assert.match(
+    cleanChatCss,
+    /\[data-mt-bubble-host="user"\]\s*\[data-ref-chip\]:not\(\[data-ref-chip="skill"\]\):not\(\[data-ref-chip="command"\]\)\s*\{[^}]*display:\s*flex[^}]*width:\s*fit-content/i,
+    'Sensei user bubble file/folder/session [data-ref-chip] MUST render on its own standalone row',
+  )
+  assert.match(
+    cleanChatCss,
+    /\+\s*\[data-slot="conversation\.user\.text\.node"\]\s*>\s*span:not\(\[data-ref-chip\]\)[\s\S]*?\{[^}]*white-space:\s*pre-line/i,
+    'Plain text immediately following a standalone Sensei file/folder/session chip MUST collapse leading space via white-space: pre-line',
   )
 
   const bootDaylightCss = stripCssComments(buildBootSplashInjections('daylight')[0].text)
@@ -1230,5 +1240,71 @@ test('Unified MomoTalk x SCHALE Terminal CSS presets and mt-running-beam reduced
   assert.ok(
     hasRunningBeamGuard,
     'Expected .mt-running-beam-bar animation: none guard inside @media (prefers-reduced-motion: reduce)',
+  )
+
+  const requiredRc1Tokens = [
+    '--dsw-specific-sidebar-glass-fill',
+    '--dsw-specific-sidebar-glass-hover',
+    '--dsw-specific-sidebar-glass-collapsed-fill',
+    '--dsw-specific-sidebar-glass-collapsed-hover',
+    '--dsw-specific-sidebar-tint',
+    '--dsw-specific-sidebar-wash-top',
+    '--dsw-specific-sidebar-wash-bottom',
+    '--dsw-specific-sidebar-right-flash',
+    '--dsw-alias-button-tool-bar-fill',
+    '--dsw-alias-file-diff-added-bg',
+    '--dsw-alias-file-diff-deleted-bg',
+    '--dsw-alias-json-tree-property',
+    '--dsw-alias-state-success-primary',
+    '--dsw-alias-state-warn-primary',
+    '--dsw-alias-state-error-primary',
+    '--dsw-alias-onboarding-card-fill',
+    '--dsw-alias-illustration-surface',
+    '--dsw-alias-trajectory-accent',
+    '--dsw-alias-label-deep-diving',
+    '--dsw-alias-switch-thumb',
+  ]
+  for (const token of requiredRc1Tokens) {
+    const matches = cleanAllCss.match(new RegExp(`${token}\\s*:`, 'g')) ?? []
+    assert.ok(
+      matches.length >= 2,
+      `Expected DSH 0.4.0-rc.1 token ${token} to be overridden in both Daylight and Schale Night themes (found ${matches.length})`,
+    )
+  }
+
+  assert.match(
+    cleanAllCss,
+    /\[data-dsh-market-root\]\s*\[class\*="_installBtn"\]\s*\{[^}]*border-radius:\s*9px/i,
+    'Plugin market install buttons MUST use tactile MomoTalk accent styling',
+  )
+  assert.match(
+    cleanAllCss,
+    /\[data-dsh-market-root\]\s*\[class\*="_masonryCol"\]\s*>\s*\[class\*="_card"\][\s\S]*?border-radius:\s*14px/i,
+    'Plugin market cards MUST use cel-shaded MomoTalk card styling scoped to direct card containers',
+  )
+  assert.match(
+    cleanAllCss,
+    /\[class\*="searchField"\]\s*>\s*input[\s\S]*?border:\s*none/i,
+    'Wrapped inputs inside .searchField/.wrap MUST stay borderless to prevent double-bordered search boxes',
+  )
+  assert.match(
+    cleanAllCss,
+    /\[data-mt-bubble-host="assistant"\]\s*table\s+th:first-child[\s\S]*?padding-left:\s*22px/i,
+    'Assistant bubble tables MUST override host padding-left: 0 on first column so text has generous breathing room',
+  )
+  assert.match(
+    cleanAllCss,
+    /\[data-mt-bubble-host="assistant"\]\s*table\s+th:last-child[\s\S]*?padding-right:\s*22px/i,
+    'Assistant bubble tables MUST override host padding-right: 0 on last column',
+  )
+  assert.match(
+    cleanAllCss,
+    /\[class\*="sectionNavigation"\]\s*\[role="tablist"\]\s*button\[role="tab"\]\s*\{[^}]*border-radius:\s*999px/i,
+    'Plugin detail sectionNavigation tabs (设置 / 概述) MUST render as MomoTalk pill tabs without a square border box',
+  )
+  assert.match(
+    cleanAllCss,
+    /\[class\*="pageTabList"\]\[role="tablist"\]:has\(>\s*\[aria-hidden="true"\]\)\s*\{[^}]*background:\s*transparent[^}]*box-shadow:\s*none/i,
+    'PluginManagerPage pageTabList MUST outrank generic segmented tablist specificity to clear its square frame',
   )
 })

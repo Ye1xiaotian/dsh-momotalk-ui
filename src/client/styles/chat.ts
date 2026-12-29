@@ -131,33 +131,96 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="us
   text-decoration: underline;
 }
 
-/* High-contrast inline file/folder/session/command chips inside Sensei blue bubble */
+/* Translucent frosted reference chips inside Sensei bubble (harmonized with blue/coral bubble) */
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-ref-chip] {
-  color: #1B4B7E;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.96);
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   border-radius: 5px;
-  padding: 1px 6px;
+  padding: 1px 7px;
   margin: 0 2px;
   font-weight: 600;
   text-decoration: none;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+  transition:
+    background-color var(--mt-dur-fast) var(--mt-ease-standard),
+    border-color var(--mt-dur-fast) var(--mt-ease-standard),
+    transform var(--mt-dur-press) var(--mt-ease-out);
+}
+
+/* Standalone row layout for file/folder/session references inside Sensei bubble */
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-ref-chip]:not([data-ref-chip="skill"]):not([data-ref-chip="command"]) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: 8px;
+  padding: 5px 11px;
+  margin: 6px 0;
+  line-height: 20px;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-slot="conversation.user.text.node"]:first-child > [data-ref-chip]:not([data-ref-chip="skill"]):not([data-ref-chip="command"]),
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] > [data-ref-chip]:not([data-ref-chip="skill"]):not([data-ref-chip="command"]):first-child {
+  margin-top: 0;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-slot="conversation.user.text.node"]:last-child > [data-ref-chip]:not([data-ref-chip="skill"]):not([data-ref-chip="command"]),
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] > [data-ref-chip]:not([data-ref-chip="skill"]):not([data-ref-chip="command"]):last-child {
+  margin-bottom: 0;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-ref-chip]:not([data-ref-chip="skill"]):not([data-ref-chip="command"]) > svg,
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-ref-chip]:not([data-ref-chip="skill"]):not([data-ref-chip="command"]) > span:has(> svg) {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-right: 0;
+  vertical-align: middle;
+  opacity: 0.94;
+}
+
+/* Collapse leading/inter-chip space run after a standalone file/folder/session row */
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-slot="conversation.user.text.node"]:has(> [data-ref-chip]:not([data-ref-chip="skill"]):not([data-ref-chip="command"])) + [data-slot="conversation.user.text.node"] > span:not([data-ref-chip]),
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-ref-chip]:not([data-ref-chip="skill"]):not([data-ref-chip="command"]) + span:not([data-ref-chip]) {
+  white-space: pre-line;
 }
 
 @media (hover: hover) and (pointer: fine) {
   body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] button[data-ref-chip]:hover {
-    color: #123761;
-    background: #FFFFFF;
-    border-color: #FFFFFF;
-    text-decoration: underline dotted #123761;
-    text-underline-offset: 2px;
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.52);
+    text-decoration: none;
+  }
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] button[data-ref-chip]:focus {
+  text-decoration: none;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] button[data-ref-chip]:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-ref-chip] {
+    transition: none;
+  }
+
+  body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] button[data-ref-chip]:active {
+    transform: none;
   }
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-mt-bubble-host="user"] [data-ref-chip]:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.88);
 }
 
 /* ==========================================================================
@@ -267,12 +330,68 @@ body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation
   border: 1px solid var(--mt-border);
 }
 
-body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table {
-  display: block;
-  width: max-content;
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] div:has(> table):not([data-slot="tool.call.toolview"]):not([data-slot="tool.call.toolview"] *) {
   max-width: 100%;
+  margin: 14px auto;
+  padding-inline: 10px;
+  box-sizing: border-box;
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table,
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] .md-table-wide > table {
+  display: table;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table th,
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table td {
+  padding: 12px 16px;
+  line-height: 1.65;
+  vertical-align: middle;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table th:first-child,
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table td:first-child {
+  padding-left: 22px;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table th:last-child,
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table td:last-child {
+  padding-right: 22px;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table th {
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.015em;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table thead tr:first-child th:first-child {
+  border-top-left-radius: 9px;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table thead tr:first-child th:last-child {
+  border-top-right-radius: 9px;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 9px;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 9px;
+}
+
+body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table :not(pre) > code {
+  margin: 1.5px 0;
 }
 
 body[data-dsh-momotalk] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] pre,
@@ -468,20 +587,34 @@ body[data-dsh-momotalk]:not([data-mt-theme="schale-night"]):not([data-mt-assista
 
 body[data-dsh-momotalk]:not([data-mt-theme="schale-night"]):not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table {
   background: #FFFFFF;
-  border: 1px solid #DCE5EC;
-  border-radius: 8px;
-  border-collapse: separate;
-  border-spacing: 0;
+  border: 1px solid #D5E2EE;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
 }
 
 body[data-dsh-momotalk]:not([data-mt-theme="schale-night"]):not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table th {
-  background: #EEF3F7;
+  background: #EDF3F9;
   color: #2D3748;
+  border-bottom: 1.5px solid #D5E2EE;
 }
 
 body[data-dsh-momotalk]:not([data-mt-theme="schale-night"]):not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table td {
   color: #2D3748;
-  border-top: 1px solid #DCE5EC;
+  border-top: 1px solid #E6EEF5;
+  border-bottom: none;
+}
+
+body[data-dsh-momotalk]:not([data-mt-theme="schale-night"]):not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:first-child td {
+  border-top: none;
+}
+
+body[data-dsh-momotalk]:not([data-mt-theme="schale-night"]):not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:nth-child(even) td {
+  background: #F8FBFD;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body[data-dsh-momotalk]:not([data-mt-theme="schale-night"]):not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:hover td {
+    background: #EFF6FC;
+  }
 }
 
 body[data-dsh-momotalk]:not([data-mt-theme="schale-night"]):not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table :not(pre) > code,
@@ -510,19 +643,33 @@ body[data-dsh-momotalk][data-mt-theme="schale-night"]:not([data-mt-assistant-bub
 body[data-dsh-momotalk][data-mt-theme="schale-night"]:not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table {
   background: #1A2332;
   border: 1px solid #2E3D52;
-  border-radius: 8px;
-  border-collapse: separate;
-  border-spacing: 0;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.34);
 }
 
 body[data-dsh-momotalk][data-mt-theme="schale-night"]:not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table th {
-  background: #243042;
+  background: #233044;
   color: #EAF0F8;
+  border-bottom: 1.5px solid #33455E;
 }
 
 body[data-dsh-momotalk][data-mt-theme="schale-night"]:not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table td {
   color: #EAF0F8;
-  border-top: 1px solid #2E3D52;
+  border-top: 1px solid #27354A;
+  border-bottom: none;
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"]:not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:first-child td {
+  border-top: none;
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"]:not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body[data-dsh-momotalk][data-mt-theme="schale-night"]:not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:hover td {
+    background: rgba(90, 200, 216, 0.08);
+  }
 }
 
 body[data-dsh-momotalk]:not([data-mt-assistant-bubble="clean-card"]) [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] [data-variant="think"] {
@@ -557,6 +704,59 @@ body[data-dsh-momotalk][data-mt-assistant-bubble="clean-card"] [data-slot="main.
   border-left: 3px solid var(--mt-accent-primary, var(--mt-sky));
   background: var(--mt-subtle-bg);
   color: var(--mt-text-secondary);
+}
+
+/* Clean Card tables (Daylight & Schale Night) */
+body[data-dsh-momotalk]:not([data-mt-theme="schale-night"])[data-mt-assistant-bubble="clean-card"] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table {
+  background: #FFFFFF;
+  border: 1px solid #D5E2EE;
+  box-shadow: 0 2px 6px rgba(76, 91, 112, 0.08);
+}
+
+body[data-dsh-momotalk]:not([data-mt-theme="schale-night"])[data-mt-assistant-bubble="clean-card"] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table th {
+  background: #F1F6FB;
+  color: #2D3748;
+  border-bottom: 1.5px solid #D5E2EE;
+}
+
+body[data-dsh-momotalk]:not([data-mt-theme="schale-night"])[data-mt-assistant-bubble="clean-card"] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table td {
+  color: #2D3748;
+  border-top: 1px solid #E6EEF5;
+  border-bottom: none;
+}
+
+body[data-dsh-momotalk]:not([data-mt-theme="schale-night"])[data-mt-assistant-bubble="clean-card"] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:first-child td {
+  border-top: none;
+}
+
+body[data-dsh-momotalk]:not([data-mt-theme="schale-night"])[data-mt-assistant-bubble="clean-card"] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:nth-child(even) td {
+  background: #F9FCFE;
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"][data-mt-assistant-bubble="clean-card"] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table {
+  background: #151E2C;
+  border: 1px solid #2E3D52;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"][data-mt-assistant-bubble="clean-card"] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table th {
+  background: #1F2B3E;
+  color: #EAF0F8;
+  border-bottom: 1.5px solid #33455E;
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"][data-mt-assistant-bubble="clean-card"] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table td {
+  color: #EAF0F8;
+  border-top: 1px solid #27354A;
+  border-bottom: none;
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"][data-mt-assistant-bubble="clean-card"] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:first-child td {
+  border-top: none;
+}
+
+body[data-dsh-momotalk][data-mt-theme="schale-night"][data-mt-assistant-bubble="clean-card"] [data-slot="main.conversation"] [data-slot="conversation.chat.node"] > [data-mt-bubble-host="assistant"] table tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.025);
 }
 
 /* Tactical Code Blocks (ARCHIVE // CODE) inside Clean Card Bubble */
