@@ -330,6 +330,18 @@ body[data-dsh-momotalk][data-mt-theme="daylight"] {
   --dsw-specific-sidebar-wash-bottom: rgba(251, 144, 167, 0.07);
   --dsw-specific-sidebar-wash-bottom-clear: rgba(251, 144, 167, 0);
 
+  /* DSH 0.4.0-rc.2 Component Aliases, Thinking Masks & Focus Ring (Daylight) */
+  --dsw-alias-bg-l1: var(--mt-card-bg);
+  --dsw-alias-bg-l2: var(--mt-subtle-bg);
+  --dsw-alias-bg-layer-4: #E8EEF5;
+  --dsw-alias-fill-tsp-secondary: rgba(76, 91, 112, 0.08);
+  --dsw-alias-label-error: #DC2626;
+  --dsw-alias-label-quaternary: #8A99AE;
+  --dsw-alias-separator-primary: #D6DFEB;
+  --dsw-linear-gradient-think: linear-gradient(180deg, #FFFFFF 20.19%, rgba(255, 255, 255, 0) 100%);
+  --dsw-linear-think-select: linear-gradient(180deg, #F3F6FA 20.19%, rgba(243, 246, 250, 0) 100%);
+  --dsw-focus-ring-color: var(--mt-accent-primary);
+
   background-color: var(--mt-canvas-bg);
   color: var(--mt-text-primary);
   font-family: var(--mt-font-sans);
@@ -639,6 +651,18 @@ body[data-dsh-momotalk][data-mt-theme="schale-night"] {
   --dsw-specific-sidebar-wash-top-clear: rgba(90, 200, 216, 0);
   --dsw-specific-sidebar-wash-bottom: rgba(251, 144, 167, 0.07);
   --dsw-specific-sidebar-wash-bottom-clear: rgba(251, 144, 167, 0);
+
+  /* DSH 0.4.0-rc.2 Component Aliases, Thinking Masks & Focus Ring (Schale Night) */
+  --dsw-alias-bg-l1: var(--mt-card-bg);
+  --dsw-alias-bg-l2: var(--mt-subtle-bg);
+  --dsw-alias-bg-layer-4: #293750;
+  --dsw-alias-fill-tsp-secondary: rgba(148, 176, 218, 0.14);
+  --dsw-alias-label-error: #F87171;
+  --dsw-alias-label-quaternary: #7084A0;
+  --dsw-alias-separator-primary: #2E3E56;
+  --dsw-linear-gradient-think: linear-gradient(180deg, #1B2638 20.19%, rgba(27, 38, 56, 0) 100%);
+  --dsw-linear-think-select: linear-gradient(180deg, #222F44 20.19%, rgba(34, 47, 68, 0) 100%);
+  --dsw-focus-ring-color: var(--mt-accent-primary);
 
   background-color: var(--mt-canvas-bg);
   color: var(--mt-text-primary);

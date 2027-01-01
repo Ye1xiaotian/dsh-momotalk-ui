@@ -23,6 +23,7 @@ export interface MomoTalkConfig {
   showClubTag: boolean
   autoRandomAvatar: boolean
   soundEnabled: boolean
+  uiSoundEnabled: boolean
   soundMode: NotificationSoundMode
   soundVolume: number
   academyAccent: AcademyAccent
@@ -39,6 +40,7 @@ export const DEFAULT_CONFIG: MomoTalkConfig = {
   showClubTag: true,
   autoRandomAvatar: true,
   soundEnabled: true,
+  uiSoundEnabled: true,
   soundMode: 'all',
   soundVolume: 60,
   academyAccent: 'schale',

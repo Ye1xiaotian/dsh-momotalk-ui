@@ -76,6 +76,7 @@ export function normalizeConfig(raw: unknown, base: MomoTalkConfig = DEFAULT_CON
   if (typeof raw.showClubTag === 'boolean') next.showClubTag = raw.showClubTag
   if (typeof raw.autoRandomAvatar === 'boolean') next.autoRandomAvatar = raw.autoRandomAvatar
   if (typeof raw.soundEnabled === 'boolean') next.soundEnabled = raw.soundEnabled
+  if (typeof raw.uiSoundEnabled === 'boolean') next.uiSoundEnabled = raw.uiSoundEnabled
   if (typeof raw.soundMode === 'string' && SOUND_MODES.includes(raw.soundMode as NotificationSoundMode)) {
     next.soundMode = raw.soundMode as NotificationSoundMode
   }

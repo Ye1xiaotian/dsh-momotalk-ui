@@ -12,7 +12,7 @@ import type {
   UserBubbleColor,
 } from '../../shared/types.ts'
 import { openLocalAcademiesDir, openLocalAvatarsDir } from '../runtime/api.ts'
-import { playMomoTalkChime } from '../runtime/sound.ts'
+import { playMomoTalkChime, playUiSound } from '../runtime/sound.ts'
 
 export interface SettingsPanelProps {
   store: MomoTalkRuntimeStore
@@ -1026,7 +1026,7 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontWeight: 600, fontSize: 13 }}>MomoTalk 完成提示音</div>
               <div style={{ ...mutedStyle, fontSize: 11.5, marginTop: 2 }}>
-                Web Audio API 合成的清脆双音上行叮咚（B5 → E6），无外部音频文件依赖
+                原版 MomoTalk 通知提示音（SE_MomoTalk_01），内置离线解码、零合成电子音
               </div>
             </div>
             <MomoToggleSwitch
@@ -1038,6 +1038,42 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
               isSkinActive={isSkinActive}
               onChange={(next) => {
                 void runAction('soundEnabled', () => store.updateConfig({ soundEnabled: next }))
+              }}
+            />
+          </div>
+
+          <div
+            className="mt-settings-toggle-item"
+            style={
+              isSkinActive
+                ? undefined
+                : {
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28))',
+                    background: 'var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.04))',
+                  }
+            }
+          >
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontWeight: 600, fontSize: 13 }}>平板触控交互音效</div>
+              <div style={{ ...mutedStyle, fontSize: 11.5, marginTop: 2 }}>
+                点击按钮、切换工作区/标签与返回确认时播放原版什亭之匣平板玻璃触控音（UI_Button_Touch）
+              </div>
+            </div>
+            <MomoToggleSwitch
+              checked={config.uiSoundEnabled}
+              disabled={pendingAction === 'uiSoundEnabled'}
+              stateOn="开启"
+              stateOff="关闭"
+              ariaLabel="平板触控交互音效"
+              isSkinActive={isSkinActive}
+              onChange={(next) => {
+                void runAction('uiSoundEnabled', () => store.updateConfig({ uiSoundEnabled: next }))
               }}
             />
           </div>
@@ -1101,19 +1137,34 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
             }}
           >
             <label htmlFor="mt-sound-volume" className="mt-settings-field-label" style={{ fontWeight: 500 }}>
-              提示音音量：{config.soundVolume}%
+              音效音量：{config.soundVolume}%
             </label>
-            <button
-              type="button"
-              className="mt-settings-btn"
-              disabled={config.soundVolume <= 0}
-              style={isSkinActive ? undefined : fallbackBtnStyle}
-              onClick={() => {
-                playMomoTalkChime({ volume: config.soundVolume, force: true })
-              }}
-            >
-              🔊 试听提示音
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="mt-settings-btn"
+                data-mt-sfx="none"
+                disabled={config.soundVolume <= 0}
+                style={isSkinActive ? undefined : fallbackBtnStyle}
+                onClick={() => {
+                  playMomoTalkChime({ volume: config.soundVolume, force: true })
+                }}
+              >
+                🔊 试听通知音
+              </button>
+              <button
+                type="button"
+                className="mt-settings-btn"
+                data-mt-sfx="none"
+                disabled={config.soundVolume <= 0}
+                style={isSkinActive ? undefined : fallbackBtnStyle}
+                onClick={() => {
+                  playUiSound('touch', { volume: config.soundVolume, force: true })
+                }}
+              >
+                👆 试听平板按键
+              </button>
+            </div>
           </div>
           <input
             id="mt-sound-volume"
@@ -1123,15 +1174,15 @@ export function SettingsPanel({ store }: SettingsPanelProps) {
             max={100}
             step={5}
             value={config.soundVolume}
-            disabled={!config.soundEnabled}
+            disabled={!config.soundEnabled && !config.uiSoundEnabled}
             onChange={(event) => {
               const nextVol = Math.max(0, Math.min(100, Math.round(Number(event.target.value))))
               void runAction('soundVolume', () => store.updateConfig({ soundVolume: nextVol }))
             }}
             style={
               isSkinActive
-                ? { width: '100%', cursor: config.soundEnabled ? 'pointer' : 'not-allowed' }
-                : { width: '100%', accentColor: '#FB90A7', cursor: config.soundEnabled ? 'pointer' : 'not-allowed' }
+                ? { width: '100%', cursor: config.soundEnabled || config.uiSoundEnabled ? 'pointer' : 'not-allowed' }
+                : { width: '100%', accentColor: '#FB90A7', cursor: config.soundEnabled || config.uiSoundEnabled ? 'pointer' : 'not-allowed' }
             }
           />
         </div>

@@ -504,6 +504,7 @@ function sanitizeConfigFromDisk(raw: unknown): MomoTalkConfig {
   if (typeof raw.showClubTag === 'boolean') next.showClubTag = raw.showClubTag
   if (typeof raw.autoRandomAvatar === 'boolean') next.autoRandomAvatar = raw.autoRandomAvatar
   if (typeof raw.soundEnabled === 'boolean') next.soundEnabled = raw.soundEnabled
+  if (typeof raw.uiSoundEnabled === 'boolean') next.uiSoundEnabled = raw.uiSoundEnabled
   if (typeof raw.soundMode === 'string' && SOUND_MODES.includes(raw.soundMode as NotificationSoundMode)) {
     next.soundMode = raw.soundMode as NotificationSoundMode
   }
@@ -575,6 +576,12 @@ function validateConfigPatch(patch: unknown): Partial<MomoTalkConfig> {
       throw new ValidationError('soundEnabled must be a boolean')
     }
     clean.soundEnabled = patch.soundEnabled
+  }
+  if (Object.hasOwn(patch, 'uiSoundEnabled') && patch.uiSoundEnabled !== undefined) {
+    if (typeof patch.uiSoundEnabled !== 'boolean') {
+      throw new ValidationError('uiSoundEnabled must be a boolean')
+    }
+    clean.uiSoundEnabled = patch.uiSoundEnabled
   }
   if (Object.hasOwn(patch, 'soundMode') && patch.soundMode !== undefined) {
     if (typeof patch.soundMode !== 'string' || !SOUND_MODES.includes(patch.soundMode as NotificationSoundMode)) {

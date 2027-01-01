@@ -10,7 +10,14 @@ import {
   generateAvatarDataUri,
 } from '../src/client/runtime/avatar-gen.ts'
 import { pickRandomUnusedAvatar } from '../src/client/runtime/avatar-pool.ts'
-import { playMomoTalkChime, resetSoundCooldownForTest } from '../src/client/runtime/sound.ts'
+import {
+  classifyUiSoundTarget,
+  disposeMomoTalkAudio,
+  playMomoTalkChime,
+  playUiSound,
+  resetSoundCooldownForTest,
+} from '../src/client/runtime/sound.ts'
+import { SOUND_ASSETS } from '../src/client/runtime/sound-assets.ts'
 import { createSkinGuard, resolveEffectiveTheme } from '../src/client/runtime/skin-guard.ts'
 import { createMomoTalkStore } from '../src/client/runtime/store.ts'
 import { pickEnteringNodes } from '../src/client/runtime/chat-grouper.ts'
@@ -671,15 +678,18 @@ test('normalizeConfig and normalizeCharacters validate sound settings and avatar
   const cfg = normalizeConfig({
     autoRandomAvatar: false,
     soundEnabled: false,
+    uiSoundEnabled: false,
     soundMode: 'background',
     soundVolume: 140,
   })
   assert.equal(cfg.autoRandomAvatar, false)
   assert.equal(cfg.soundEnabled, false)
+  assert.equal(cfg.uiSoundEnabled, false)
   assert.equal(cfg.soundMode, 'background')
   assert.equal(cfg.soundVolume, 100)
 
   const fallbackCfg = normalizeConfig({ soundMode: 'invalid', soundVolume: -20 })
+  assert.equal(fallbackCfg.uiSoundEnabled, DEFAULT_CONFIG.uiSoundEnabled)
   assert.equal(fallbackCfg.soundMode, DEFAULT_CONFIG.soundMode)
   assert.equal(fallbackCfg.soundVolume, 0)
 
@@ -695,18 +705,36 @@ test('normalizeConfig and normalizeCharacters validate sound settings and avatar
   assert.equal(chars['ws:bad3'].avatarFile, undefined)
 })
 
-test('playMomoTalkChime degrades safely without Web Audio and enforces cooldown', () => {
+test('authentic MomoTalk & tablet audio assets decode validly with zero oscillator synthesis', async () => {
+  // Verify embedded open-source audio payloads have valid WAV / MP3 container headers.
+  const touchBytes = Buffer.from(SOUND_ASSETS.touch.base64, 'base64')
+  assert.equal(touchBytes.subarray(0, 4).toString('ascii'), 'RIFF')
+  assert.equal(touchBytes.subarray(8, 12).toString('ascii'), 'WAVE')
+
+  for (const cue of ['momotalk', 'back', 'confirm']) {
+    const bytes = Buffer.from(SOUND_ASSETS[cue].base64, 'base64')
+    assert.ok(bytes.byteLength > 500, `${cue} asset should be non-empty`)
+    const isId3 = bytes.subarray(0, 3).toString('ascii') === 'ID3'
+    const isMpegSync = bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0
+    assert.ok(isId3 || isMpegSync, `${cue} asset should be a valid MP3 payload`)
+  }
+
   const prevAudio = globalThis.AudioContext
+  disposeMomoTalkAudio()
   resetSoundCooldownForTest()
   try {
     delete globalThis.AudioContext
     assert.equal(playMomoTalkChime({ volume: 60 }), false)
+    assert.equal(playUiSound('touch', { volume: 60 }), false)
 
     let created = 0
+    let decodedCount = 0
+    let startedSources = 0
     const makeParam = () => ({
-      setValueAtTime() {},
-      linearRampToValueAtTime() {},
-      exponentialRampToValueAtTime() {},
+      value: 0,
+      setValueAtTime(v) {
+        this.value = v
+      },
     })
     globalThis.AudioContext = class MockAudioContext {
       constructor() {
@@ -718,14 +746,21 @@ test('playMomoTalkChime degrades safely without Web Audio and enforces cooldown'
       resume() {
         return Promise.resolve()
       }
+      decodeAudioData(buf) {
+        decodedCount += 1
+        return Promise.resolve({ duration: 0.12, byteLength: buf.byteLength })
+      }
       createGain() {
         return { gain: makeParam(), connect() {} }
       }
-      createBiquadFilter() {
-        return { type: 'lowpass', frequency: makeParam(), Q: makeParam(), connect() {} }
-      }
-      createOscillator() {
-        return { type: 'sine', frequency: makeParam(), connect() {}, start() {}, stop() {} }
+      createBufferSource() {
+        return {
+          buffer: null,
+          connect() {},
+          start() {
+            startedSources += 1
+          },
+        }
       }
       close() {
         return Promise.resolve()
@@ -737,11 +772,81 @@ test('playMomoTalkChime degrades safely without Web Audio and enforces cooldown'
     assert.equal(playMomoTalkChime({ volume: 60, nowMs: 10_500 }), false)
     assert.equal(playMomoTalkChime({ volume: 60, nowMs: 10_500, force: true }), true)
     assert.equal(playMomoTalkChime({ volume: 60, nowMs: 12_500 }), true)
+
+    // UI tablet tap cues enforce tight micro-cooldowns independently from momotalk chime.
+    assert.equal(playUiSound('touch', { volume: 60, nowMs: 20_000 }), true)
+    assert.equal(playUiSound('touch', { volume: 60, nowMs: 20_020 }), false)
+    assert.equal(playUiSound('touch', { volume: 60, nowMs: 20_060 }), true)
+    assert.equal(playUiSound('back', { volume: 60, nowMs: 20_060 }), true)
+    assert.equal(playUiSound('confirm', { volume: 60, nowMs: 20_060 }), true)
+    assert.equal(playUiSound('confirm', { volume: 60, nowMs: 20_120 }), false)
+    assert.equal(playUiSound('confirm', { volume: 60, nowMs: 20_200 }), true)
+
+    await new Promise((r) => setTimeout(r, 15))
     assert.equal(created, 1)
+    assert.equal(decodedCount, 4, 'each of the 4 cues should decode once and cache')
+    assert.ok(startedSources >= 5, 'cached AudioBufferSourceNode instances should start cleanly')
   } finally {
+    disposeMomoTalkAudio()
     if (prevAudio === undefined) delete globalThis.AudioContext
     else globalThis.AudioContext = prevAudio
     resetSoundCooldownForTest()
+  }
+})
+
+test('classifyUiSoundTarget maps tablet buttons, tabs, back/confirm cues and skips inputs/disabled', () => {
+  const makeEl = ({
+    tag = 'BUTTON',
+    attrs = {},
+    text = '',
+    disabled = false,
+    matches = [],
+  } = {}) => ({
+    tagName: tag,
+    textContent: text,
+    disabled,
+    getAttribute(k) {
+      return Object.hasOwn(attrs, k) ? attrs[k] : null
+    },
+    hasAttribute(k) {
+      return Object.hasOwn(attrs, k)
+    },
+    closest(selector) {
+      const tokens = selector.split(',').map((s) => s.trim())
+      for (const m of matches) {
+        if (tokens.includes(m)) return this
+      }
+      return null
+    },
+  })
+
+  assert.equal(classifyUiSoundTarget(makeEl({ matches: ['button'], text: '主题' })), 'touch')
+  assert.equal(classifyUiSoundTarget(makeEl({ tag: 'DIV', attrs: { 'data-row-key': 'ws:1' }, text: 'Close project', matches: ['[data-row-key]'] })), 'touch')
+  assert.equal(classifyUiSoundTarget(makeEl({ matches: ['button'], attrs: { 'aria-label': '关闭弹窗' } })), 'back')
+  assert.equal(classifyUiSoundTarget(makeEl({ matches: ['button'], text: '取消' })), 'back')
+  assert.equal(classifyUiSoundTarget(makeEl({ matches: ['button'], attrs: { type: 'submit' }, text: 'Send' })), 'confirm')
+  assert.equal(classifyUiSoundTarget(makeEl({ matches: ['button'], text: '保存设置' })), 'confirm')
+  assert.equal(classifyUiSoundTarget(makeEl({ matches: ['[data-mt-sfx]', 'button'], attrs: { 'data-mt-sfx': 'none' }, text: '试听' })), null)
+  assert.equal(classifyUiSoundTarget(makeEl({ matches: ['button'], disabled: true, text: '禁用' })), null)
+  assert.equal(classifyUiSoundTarget(makeEl({ tag: 'TEXTAREA', matches: ['textarea'] })), null)
+  assert.equal(classifyUiSoundTarget(makeEl({ tag: 'DIV', matches: [] })), null)
+})
+
+test('tokensCss adapts DSH 0.4.0-rc.2 component aliases, thinking masks and focus ring', () => {
+  const fullCss = buildMomoTalkCss()
+  for (const token of [
+    '--dsw-alias-bg-l1',
+    '--dsw-alias-bg-l2',
+    '--dsw-alias-bg-layer-4',
+    '--dsw-alias-fill-tsp-secondary',
+    '--dsw-alias-label-error',
+    '--dsw-alias-label-quaternary',
+    '--dsw-alias-separator-primary',
+    '--dsw-linear-gradient-think',
+    '--dsw-linear-think-select',
+    '--dsw-focus-ring-color',
+  ]) {
+    assert.ok(fullCss.includes(token), `expected DSH 0.4.0-rc.2 token ${token} in tokensCss`)
   }
 })
 

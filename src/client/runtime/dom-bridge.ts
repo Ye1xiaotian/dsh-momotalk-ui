@@ -4,7 +4,7 @@ import { QUIET_ATTR } from '../../shared/types.ts'
 import { cleanupChatGrouping, groupChatMessages } from './chat-grouper.ts'
 import { cleanupHeroGreeting, decorateHeroGreeting } from './hero-greeting.ts'
 import { createMorseLoader } from './morse-loader.ts'
-import { disposeMomoTalkAudio, installAudioUnlock } from './sound.ts'
+import { disposeMomoTalkAudio, installAudioUnlock, installUiSoundEffects } from './sound.ts'
 import type { MomoTalkStoreController } from './store.ts'
 import { cleanupWatermark, decorateWatermark } from './watermark.ts'
 import { cleanupWorkspaceDecorations, decorateWorkspaces } from './workspace-decorator.ts'
@@ -582,6 +582,7 @@ export function createDomBridge(
   let observer: MutationObserver | null = null
   let unsubscribeStore: (() => void) | null = null
   let disposeAudioUnlock: (() => void) | null = null
+  let disposeUiSoundEffects: (() => void) | null = null
   const reportedErrors = new Set<string>()
   const morseLoader = createMorseLoader()
   const dirty: DirtyFlags = {
@@ -763,6 +764,14 @@ export function createDomBridge(
     })
 
     disposeAudioUnlock = installAudioUnlock()
+    disposeUiSoundEffects = installUiSoundEffects(() => {
+      const snapshot = store.getSnapshot()
+      return {
+        active: snapshot.config.enabled && snapshot.peerSkinStatus.status === 'active',
+        uiSoundEnabled: snapshot.config.uiSoundEnabled,
+        volume: snapshot.config.soundVolume,
+      }
+    })
     document.addEventListener('scroll', onDocumentScroll, { capture: true, passive: true })
 
     if (typeof MutationObserver !== 'undefined' && document.body) {
@@ -802,6 +811,8 @@ export function createDomBridge(
     if (disposed) return
     disposed = true
     document.removeEventListener('scroll', onDocumentScroll, true)
+    disposeUiSoundEffects?.()
+    disposeUiSoundEffects = null
     disposeAudioUnlock?.()
     disposeAudioUnlock = null
     disposeMomoTalkAudio()

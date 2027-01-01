@@ -707,17 +707,20 @@ describe('host sound & auto-random avatar config and avatarFile validation', () 
     const updated = writeConfig({
       autoRandomAvatar: false,
       soundEnabled: false,
+      uiSoundEnabled: false,
       soundMode: 'background',
       soundVolume: 85,
     })
     assert.equal(updated.autoRandomAvatar, false)
     assert.equal(updated.soundEnabled, false)
+    assert.equal(updated.uiSoundEnabled, false)
     assert.equal(updated.soundMode, 'background')
     assert.equal(updated.soundVolume, 85)
     assert.equal(readState().config.soundVolume, 85)
 
     assert.throws(() => writeConfig({ autoRandomAvatar: 'yes' }), ValidationError)
     assert.throws(() => writeConfig({ soundEnabled: 1 }), ValidationError)
+    assert.throws(() => writeConfig({ uiSoundEnabled: 'on' }), ValidationError)
     assert.throws(() => writeConfig({ soundMode: 'mute' }), ValidationError)
     assert.throws(() => writeConfig({ soundVolume: -1 }), ValidationError)
     assert.throws(() => writeConfig({ soundVolume: 101 }), ValidationError)
@@ -764,6 +767,7 @@ describe('SCHALE Terminal contract: academyAccent, watermarkEnabled, greeting, w
     assert.equal(hydratedLegacy.themeMode, 'schale-night')
     assert.equal(hydratedLegacy.railMode, 'compact')
     assert.equal(hydratedLegacy.soundVolume, 42)
+    assert.equal(hydratedLegacy.uiSoundEnabled, true)
     assert.equal(hydratedLegacy.academyAccent, 'schale')
     assert.equal(hydratedLegacy.watermarkEnabled, false)
     assert.equal(Object.hasOwn(hydratedLegacy, 'surfaceStyle'), false)

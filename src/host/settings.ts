@@ -62,6 +62,7 @@ export const Config =
         showClubTag: volatileField(SchemaFactory.boolean().default(DEFAULT_CONFIG.showClubTag)),
         autoRandomAvatar: volatileField(SchemaFactory.boolean().default(DEFAULT_CONFIG.autoRandomAvatar)),
         soundEnabled: volatileField(SchemaFactory.boolean().default(DEFAULT_CONFIG.soundEnabled)),
+        uiSoundEnabled: volatileField(SchemaFactory.boolean().default(DEFAULT_CONFIG.uiSoundEnabled)),
         soundMode: volatileField(SchemaFactory.union(['all', 'background']).default(DEFAULT_CONFIG.soundMode)),
         ...(typeof SchemaFactory.number === 'function'
           ? { soundVolume: volatileField(SchemaFactory.number().default(DEFAULT_CONFIG.soundVolume)) }
